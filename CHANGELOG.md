@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-24)
 - Checklists: checkboxes follow the text size, line up with the first line of the task and sit close to it, and rows are compact again.
 
 ## 1.0.0 (2026-12-23, release candidate)

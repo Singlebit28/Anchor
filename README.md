@@ -15,7 +15,7 @@ Sticky notes for Windows 11 that stay where you put them. Write a note, turn it 
 ## Get Anchor
 You need Windows 11, 64-bit. Nothing else has to be installed, and you do not need administrator rights.
 
-1. Open [Releases](../../releases) and download `Anchor-Portable-1.0.0.zip`.
+1. Open [Releases](../../releases) and download `Anchor-Portable-1.0.1.zip`.
 2. Right-click the file and choose **Extract All**. Pick a normal folder such as Documents, not Program Files.
 3. Open the new folder and run `Anchor.exe`.
 

@@ -40,7 +40,7 @@ Checkboxes were too large, too low and too far from the text: the row template's
 | The same at 100 and 150% | Passed for layout and rounding only, simulated inside WPF; real display scaling Requires Manual Verification (MV-4) |
 | Light and dark, italic and bold tasks, Settings unchanged | Passed, by eye at 125% |
 | Real clicks: tick, untick, remove, undo, add, reorder (`C_Checklist` in `FeatureChecks`) | Passed |
-| Release files rebuilt 2026-12-24: unit, integration and Windows tests in Release, with the whole-program tests on the published `Anchor.exe` | Passed. The new setup itself was not run |
+| Version 1.0.1, release build of 2026-12-24: unit, integration and Windows tests, with the whole-program tests and all 14 opt-in feature checks on the published `Anchor.exe` | Passed, 124 feature checks without a failure. The new setup itself was not run |
 | Focus ring around a checkbox (Shift+Tab from a task's text) | Requires Manual Verification: simulated keys do not make WPF show it |
 
 At text size 10 to 12 the remove button makes one-line rows up to 4 units taller than their text needs.
@@ -170,4 +170,4 @@ Turn on launch at startup and restart Windows. **Expected:** open notes return i
 Settings → Accessibility → Contrast themes → pick one → Apply. Look at a note, a checklist, the notes list and Settings. **Expected:** everything readable in the theme's colours. **Observed:** not run yet.
 
 ### MV-7 From Stickly to Anchor
-With Stickly installed and running, run `Anchor-Setup-1.0.0.exe` and let it start Anchor. **Expected:** Stickly closes; all notes, places and settings are there; one Start menu entry, one desktop shortcut if there was one, one uninstall entry; `%LocalAppData%\Stickly` is still there. **Observed:** not run yet.
+With Stickly installed and running, run `Anchor-Setup-1.0.1.exe` and let it start Anchor. **Expected:** Stickly closes; all notes, places and settings are there; one Start menu entry, one desktop shortcut if there was one, one uninstall entry; `%LocalAppData%\Stickly` is still there. **Observed:** not run yet.

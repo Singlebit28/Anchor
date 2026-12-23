@@ -1,12 +1,16 @@
-# Anchor 1.0.0
+# Anchor 1.0.1
 
-The first version of Anchor, a small notes app for Windows 11 with checklists and pinning to the desktop or to one window. See `release/User-Guide.md` in the repository for what it does.
+Fixes the look of checklists: checkboxes follow the text size, line up with the first line of the task and sit close to it, and the rows are compact again. Nothing else changed.
+
+To update the portable version, exit Anchor and unzip this one over the old folder. Your notes stay.
+
+Anchor is a small notes app for Windows 11 with checklists and pinning to the desktop or to one window. See `release/User-Guide.md` in the repository for what it does.
 
 Anchor was called Stickly before. Notes, settings and backups come over by themselves; see `release/Installation-Guide.md`.
 
 Anchor is free under the MIT License. The downloads also contain Microsoft files with their own conditions. By using a download you agree to the `Terms-of-Use.txt` in it.
 
-**Download:** `Anchor-Portable-1.0.0.zip`. Unzip it and run `Anchor.exe`. The installer will follow once it has been tested on a clean PC.
+**Download:** `Anchor-Portable-1.0.1.zip`. Unzip it and run `Anchor.exe`. The installer will follow once it has been tested on a clean PC.
 
 ## Known limits
 - Not digitally signed, so Windows SmartScreen will probably warn on first start.

@@ -2,7 +2,7 @@
 
 Anchor has no account, no advertising, no analytics and no network code. It never sends your notes, or anything about you or how you use it, to anyone. It works without an internet connection.
 
-This describes version 1.0.0.
+This describes version 1.0.1.
 
 ## What is stored, and where
 

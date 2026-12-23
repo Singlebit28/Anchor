@@ -1,6 +1,6 @@
 ; Per-user installer. Built by scripts\package.ps1, which passes AppVersion.
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 
 [Setup]

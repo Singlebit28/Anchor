@@ -3,8 +3,8 @@
 You need 64-bit Windows 11. You do not need administrator rights, .NET or an internet connection.
 
 ## Installed version
-1. Run `Anchor-Setup-1.0.0.exe`.
-2. Windows may say "Windows protected your PC", because Anchor is not digitally signed. If you got the file from a source you trust, choose **More info**, then **Run anyway**. To check the file first, run `Get-FileHash Anchor-Setup-1.0.0.exe` in PowerShell and compare the result with `SHA256SUMS.txt`.
+1. Run `Anchor-Setup-1.0.1.exe`.
+2. Windows may say "Windows protected your PC", because Anchor is not digitally signed. If you got the file from a source you trust, choose **More info**, then **Run anyway**. To check the file first, run `Get-FileHash Anchor-Setup-1.0.1.exe` in PowerShell and compare the result with `SHA256SUMS.txt`.
 3. Accept the terms of use and follow the steps. A desktop shortcut is optional.
 
 Start Anchor from the Start menu. To keep it on the taskbar, right-click its Start menu entry and choose **Pin to taskbar**. To open it at sign-in, turn that on in Anchor's Settings.
@@ -21,7 +21,7 @@ Anchor is the new name of Stickly. Run the Anchor setup: it replaces Stickly and
 The originals stay in `%LocalAppData%\Stickly`. Once you have seen your notes in Anchor you can delete that folder. Until then it still holds the notes as they were, including any you later delete in Anchor.
 
 ## Portable version
-1. Unzip `Anchor-Portable-1.0.0.zip` to a folder you can write to, such as a USB stick or Documents. Not Program Files.
+1. Unzip `Anchor-Portable-1.0.1.zip` to a folder you can write to, such as a USB stick or Documents. Not Program Files.
 2. Read `Terms-of-Use.txt` in that folder. Using Anchor means you agree to it.
 3. Run `Anchor.exe`.
 
