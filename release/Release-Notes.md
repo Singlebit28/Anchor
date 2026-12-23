@@ -1,0 +1,18 @@
+# Anchor 1.0.0
+
+The first version of Anchor, a small notes app for Windows 11 with checklists and pinning to the desktop or to one window. See `release/User-Guide.md` in the repository for what it does.
+
+Anchor was called Stickly before. Notes, settings and backups come over by themselves; see `release/Installation-Guide.md`.
+
+Anchor is free under the MIT License. The downloads also contain Microsoft files with their own conditions. By using a download you agree to the `Terms-of-Use.txt` in it.
+
+**Download:** `Anchor-Portable-1.0.0.zip`. Unzip it and run `Anchor.exe`. The installer will follow once it has been tested on a clean PC.
+
+## Known limits
+- Not digitally signed, so Windows SmartScreen will probably warn on first start.
+- The notes file is not encrypted.
+- Windows of programs running as administrator cannot be chosen for pinning.
+- A note pinned to a window must be given its window again after Anchor restarts.
+- Emoji are drawn in one colour.
+- One open note uses about 96 MB of memory.
+- Not yet checked by a person: the real Win+D, an Explorer restart, a second monitor, display scaling other than 125%, sleep and Windows restart, high contrast. Anchor is built for these, and stand-ins for the first two pass.

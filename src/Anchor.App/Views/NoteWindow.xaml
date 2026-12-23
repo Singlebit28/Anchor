@@ -1,0 +1,56 @@
+<Window x:Class="Anchor.App.Views.NoteWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        MinWidth="220" MinHeight="140" Width="340" Height="420" WindowStartupLocation="Manual" ResizeMode="CanResize" UseLayoutRounding="True"
+        Title="{Binding DisplayTitle, Mode=OneWay}" FontFamily="{StaticResource TextFont}" FontSize="{StaticResource FontBody}" Foreground="{DynamicResource TextPrimary}">
+  <Grid x:Name="Root">
+    <Grid.RowDefinitions>
+      <RowDefinition x:Name="HeaderRow" Height="36" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Header: everything that is not a control drags the window. -->
+    <DockPanel x:Name="Header" Margin="12,0,4,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+        <TextBlock x:Name="LockIcon" Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,4,0" Foreground="{DynamicResource TextSecondary}" ToolTip="Position locked" AutomationProperties.Name="Position locked" />
+        <Button x:Name="PinButton" Style="{StaticResource IconButton}" Click="OnPinMenu" />
+        <Button x:Name="MoreButton" Style="{StaticResource IconButton}" Click="OnMoreMenu" Content="&#xE712;" ToolTip="More options" AutomationProperties.Name="More options" />
+        <Button x:Name="CloseButton" Style="{StaticResource IconButton}" Click="OnClose" Content="&#xE8BB;" FontSize="10" ToolTip="Close note (Ctrl+W)" AutomationProperties.Name="Close note" />
+      </StackPanel>
+      <TextBox x:Name="TitleBox" Style="{StaticResource BareTextBox}" Tag="Title" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" FontWeight="SemiBold" MinWidth="48" Height="24" MaxLength="200"
+               HorizontalAlignment="Left" WindowChrome.IsHitTestVisibleInChrome="True" KeyDown="OnTitleKey" PreviewMouseLeftButtonDown="OnTitleMouseDown" AutomationProperties.Name="Note title" />
+    </DockPanel>
+
+    <!-- Notices: pinning changes, save problems, undo offers. -->
+    <Border x:Name="NoticeBar" Grid.Row="1" Margin="8,0,8,6" Padding="8,4,2,4" CornerRadius="{StaticResource RadiusPanel}" Background="{DynamicResource NoticeFill}" Visibility="Collapsed">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="9" Content="&#xE711;" Click="OnDismissNotice" ToolTip="Dismiss" AutomationProperties.Name="Dismiss" />
+        <Button x:Name="NoticeAction" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="OnNoticeAction" />
+        <TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="{StaticResource FontCaption}" AutomationProperties.LiveSetting="Polite" />
+      </DockPanel>
+    </Border>
+
+    <!-- Find -->
+    <Border x:Name="FindBar" Grid.Row="2" Margin="8,0,8,6" Padding="8,2,2,2" CornerRadius="{StaticResource RadiusPanel}" Background="{DynamicResource NoticeFill}" Visibility="Collapsed">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <TextBlock x:Name="FindCount" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0" AutomationProperties.LiveSetting="Polite" />
+          <Button Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="10" Content="&#xE70E;" Click="OnFindPrevious" ToolTip="Previous (Shift+Enter)" AutomationProperties.Name="Previous match" />
+          <Button Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="10" Content="&#xE70D;" Click="OnFindNext" ToolTip="Next (Enter)" AutomationProperties.Name="Next match" />
+          <Button Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="9" Content="&#xE711;" Click="OnFindClose" ToolTip="Close (Esc)" AutomationProperties.Name="Close find" />
+        </StackPanel>
+        <TextBox x:Name="FindBox" Style="{StaticResource BareTextBox}" Tag="Find" Height="24" TextChanged="OnFindChanged" PreviewKeyDown="OnFindKey" AutomationProperties.Name="Find in note" />
+      </DockPanel>
+    </Border>
+
+    <ContentControl x:Name="BodyHost" Grid.Row="3" Focusable="False" IsTabStop="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+
+    <DockPanel x:Name="Footer" Grid.Row="4" Height="34" Margin="6,0,6,2">
+      <Button Style="{StaticResource IconButton}" Content="&#xE710;" Click="OnNew" ToolTip="New note (Ctrl+N)" AutomationProperties.Name="New note" />
+      <Button x:Name="ModeButton" Style="{StaticResource IconButton}" Click="OnToggleMode" />
+      <TextBlock x:Name="Progress" DockPanel.Dock="Right" Margin="0,0,6,0" Text="{Binding ProgressText, Mode=OneWay}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+      <StackPanel x:Name="FormatBar" Orientation="Horizontal" Margin="6,0,0,0" Visibility="Collapsed">
+        <Button Style="{StaticResource IconButton}" Focusable="False" Content="&#xE8DD;" Click="OnBold" ToolTip="Bold (Ctrl+B)" AutomationProperties.Name="Bold" />
+        <Button Style="{StaticResource IconButton}" Focusable="False" Content="&#xE8DB;" Click="OnItalic" ToolTip="Italic (Ctrl+I)" AutomationProperties.Name="Italic" />
+        <Button Style="{StaticResource IconButton}" Focusable="False" Content="&#xE8DC;" Click="OnUnderline" ToolTip="Underline (Ctrl+U)" AutomationProperties.Name="Underline" />
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>

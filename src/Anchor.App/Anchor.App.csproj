@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Anchor</AssemblyName>
+    <RootNamespace>Anchor.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Halves the CPU time .NET spends recompiling Anchor while it warms up (decision D14). -->
+    <TieredPGO>false</TieredPGO>
+    <ApplicationIcon>..\..\assets\icons\anchor.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Anchor.Core\Anchor.Core.csproj" />
+    <ProjectReference Include="..\Anchor.Infrastructure\Anchor.Infrastructure.csproj" />
+    <ProjectReference Include="..\Anchor.Windows\Anchor.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <EmbeddedResource Include="..\..\assets\Third-Party-Licences.txt" LogicalName="Licences.txt" />
+    <InternalsVisibleTo Include="Anchor.Windows.Tests" />
+  </ItemGroup>
+</Project>

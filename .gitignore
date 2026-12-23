@@ -1,0 +1,93 @@
+# Private AI instructions and development memory
+CLAUDE.md
+CLAUDE.local.md
+STATE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.codex/
+.cursor/
+.windsurf/
+.gemini/
+.mcp.json
+.github/copilot-instructions.md
+graphify-out/
+docs/superpowers/
+
+# Private planning, audits and diagnostics from one PC
+docs/blueprint.md
+docs/roadmap.md
+docs/private/
+private/
+.local/
+.local-audit/
+audit-private/
+prompts/private/
+checkpoints/
+session-history/
+
+# Secrets and signing keys
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+*.local.json
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+*.binlog
+
+# IDE
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# User data, never commit
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.anchorbackup
+*.sticklybackup
+AnchorData/
+SticklyData/
+backups/
+*.bak
+
+# Logs and crash dumps
+*.log
+logs/
+*.dmp
+*.mdmp
+crash-reports/
+
+# Release files are published separately. Only the guides in release/ are source.
+/release/*
+!/release/*.md
+
+# Temporary files
+*.tmp
+*.temp
+~$*
+Thumbs.db
+[Dd]esktop.ini

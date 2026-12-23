@@ -1,0 +1,157 @@
+# Testing
+
+Result words: Passed, Failed, Blocked, Untested, Requires Manual Verification. A successful build is never counted as native verification.
+
+## How to run
+- `.\scripts\test.ps1` runs everything automatic. The window tests open small windows of their own for about a minute; do not use the mouse meanwhile.
+- Real apps: set `ANCHOR_REAL_APPS=1`. It opens and closes its own Chrome, Edge, VS Code and File Explorer windows.
+- Measurements: publish, then set `ANCHOR_PERF=1` and `ANCHOR_EXE` to the published program, and run the tests in Release.
+- `.\scripts\test-installer.ps1` installs, upgrades and uninstalls the real setup. It refuses to run where Anchor or Stickly, or the notes of either, already exist.
+
+## Automated results (2026-12-23, version 1.0.0, Windows 11 build 26300, one display at 125%)
+
+| Suite | Covers | Result |
+|---|---|---|
+| Unit, 49 | Documents, conversion round trips, undo, save order, export, search, placement, pin transitions | Passed |
+| Integration, 19 | Database, migrations, backup, restore, damage, backups that cannot be read back, unusual files, notes from Stickly | Passed |
+| Windows, 49 | Pinning, the real screens in both themes, real mouse drags, whole-program runs | Passed |
+| The published program, 17 | Notes from portable Stickly, crash recovery, sign-out, second launch, tray, restore, export, damaged file, portable copy, read-only folder, screen-reader toggles | Passed |
+| Installer, 17 | Silent and with its windows: install without administrator rights or .NET, refuse to uninstall while running, upgrade over a running copy, start at sign-in, desktop shortcut, launch at the end, uninstall, notes kept or deleted as answered | Passed under the old name, Stickly. Blocked under the name Anchor: the script refuses to run where an installed copy or its notes already exist |
+
+### Renaming from Stickly (2026-12-23)
+Same test counts before and after, plus 5 new tests. The real-app and measurement results on this page were taken under the old name and not repeated. The feature check was repeated on 2026-12-23, after the fixes below.
+
+| Check | Result |
+|---|---|
+| Notes, settings and backups come over, also from a `-wal` left by a crash; originals unchanged; not repeated; a damaged file is recognised and can be repaired from the copied backup | Passed |
+| The published `Stickly.exe`, killed after typing, then `Anchor.exe` on the same folder; neither opens a folder the other has open | Passed |
+| Portable copy with `SticklyData`; Anchor waits while Stickly runs | Passed |
+| Setup over Stickly: same folder, old files and shortcuts gone, one uninstall entry, start at sign-in moved with its Task Manager state; uninstall answered No keeps and Yes deletes both data folders; a new install uses the new folder | Passed, 13 checks with stand-in names, another AppId and dummy program files |
+| Another program that is also called Stickly keeps its start entry and its data folder; our own are still moved and deleted | Passed, 5 checks with stand-in names and another AppId |
+| Setup shows the whole terms of use and keeps Next off until they are accepted; install with a desktop shortcut and uninstall through the windows | Passed with a stand-in program, stand-in names and another AppId |
+| Real Anchor setup over a real, running Stickly, and the first start on `%LocalAppData%\Stickly` | Requires Manual Verification (MV-7) |
+
+### Windows matrix
+
+| Check | Result |
+|---|---|
+| Chrome, Edge, VS Code, File Explorer: two windows each with its own note; move, minimize, restore, cover, close | Passed |
+| Several notes on one window; notes in all modes at once | Passed |
+| Target maximized, hidden, hung, crashed | Passed (test windows) |
+| Desktop note stays low while edited, and survives a raised desktop | Passed (stand-in, not the real Win+D) |
+| Taskbar-restarted message brings the tray icon back | Passed (message sent to Anchor only, not a real Explorer restart) |
+| Global shortcut | Passed for the message Windows sends; pressing the real keys is untested |
+| Export, manual backup and restore through the Windows file dialogs | Passed |
+| Light and dark appearance | Passed, by eye |
+| High contrast | Every colour resolves to a Windows system colour; appearance Requires Manual Verification |
+| Real Win+D, Explorer restart, second monitor, other scaling, sleep, Windows restart, Alt+Tab list | Requires Manual Verification (MV-1 to MV-5) |
+
+## Measurements (published build, same PC)
+
+| | Target | 1 note | 10 notes | 25 notes | 1 open, 100 stored | 1 note of 5000 lines |
+|---|---|---|---|---|---|---|
+| Start, slowest of 3 | 2 s | 0.74 s | 1.31 s | **2.27 s** | 0.79 s | 0.78 s |
+| Working set | 50 MB (one note) | **96 MB** | 127 MB | 182 MB | 102 MB | 133 MB |
+| Private memory | | 32 MB | 60 MB | 105 MB | 36 MB | 63 MB |
+| Idle CPU | below 1 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % |
+| Handles | | 569 | 660 | 812 | 569 | 570 |
+
+| | Target | 12 lines | 5000 lines |
+|---|---|---|---|
+| New note | 200 ms | median 63–73 ms, worst 92 ms. The first after start took 78 and 310 ms | |
+| Stored after typing stops | 1 s | 0.76–0.81 s | 0.83–0.89 s |
+| Handling one keystroke | | 19–52 ms | 77–104 ms |
+| Switch to checklist | | 83 ms | 217 ms |
+
+**Performance check (2026-12-23, after the fixes)**
+Ten open notes changed neither the total CPU nor the GPU load of the PC beyond the noise. Idle: no disk writes, about one wake-up a second. A note followed its moving target 2 ms behind (median), and following it writes nothing to disk.
+
+| Published build | Before | After |
+|---|---|---|
+| CPU time, start and 10 s of typing | 4.4 s | 2.4 s |
+| Working set after that | 134 MB | 119 MB |
+| Work on each app switch with a desktop note, done up to 4 times | 0.31 ms, 210 KB | 0.10 ms, 24 KB |
+| Closed checklists still in memory after a full collection | 101 of 101 | 2 of 301 |
+| Start with 25 open notes | 1.87–1.94 s | 1.76–1.78 s |
+
+The real-app tests and the published-program tests passed again. 68 pictures of the screens match the old build, apart from the test folder's name in two.
+
+### Network (2026-12-23)
+While the whole-program tests started the published program, its connections and loaded files were listed about every second: 17 starts, 80 samples, no TCP or UDP endpoint. Windows' socket library (`ws2_32.dll`) was not in any list. `wininet.dll` and four .NET files (`System.Net.Primitives`, `.Requests`, `.WebClient`, `.WebHeaderCollection`) were loaded; Anchor's source uses no network function of theirs, so WPF probably loads them. This is a short observation, not a proof.
+
+**Missed targets**
+- **Memory.** 96 MB against 50 MB, most of it shared pages of the .NET runtime and WPF; Anchor's own private part is 32 MB. Software drawing already halved that (decision D7). Going much lower would mean leaving WPF.
+- **Starting with 25 open notes** is close to the limit: 2.27 s in the table above, 1.8 to 1.9 s when measured again later that day. Each window is created in turn.
+- **The very first new note** after start can take about 0.3 s while .NET compiles the code.
+
+Not measured: memory over many hours. Repeated pin and unpin cycles left no extra handles.
+
+## M0 lab results (2026-12-23, Windows 11 build 26300, one display at 125%)
+Targets were test windows created by the lab, not yet real applications.
+
+| Check | Result |
+|---|---|
+| Unowned note survives target crash; stays movable while target hangs | Passed |
+| `SetParent` note survives parent crash | Failed (approach rejected) |
+| Desktop layer: above shell, below apps, focusable without rising | Passed |
+| Lift above a raised window and drop back (stand-in for Show Desktop) | Passed |
+| Attach: follow move/resize, minimize, restore, maximize, close | Passed |
+| Another window covers the note; returning restores it | Passed |
+| Uniform transparency | Passed |
+| Editor block IDs through Enter, join, delete, paste | Passed, with rules in [architecture.md](architecture.md) |
+| Real Win+D | Requires Manual Verification (MV-1) |
+| Explorer restart | Requires Manual Verification (MV-2) |
+| Second monitor, other scaling, sleep/resume | Requires Manual Verification (MV-3 to MV-5) |
+
+## Feature check (2026-12-23)
+
+`FeatureChecks` and three tests in `ProcessTests` (marked "(program)" in the report, run on the published exe) use the app with real mouse and key input and note what fails. They are skipped unless `ANCHOR_FEATURES` names a report file; a failure is written there and does not fail the test run. F1 to F11 were found this way and all are fixed. F1 to F5 and F7 to F11 failed in the run just before the fixes and passed in the run after them; `AppTests` now covers them in every test run, except the tray icon and the second start, which only the "(program)" checks cover. Those send the tray icon's message; a click on the real icon still has to be tried by hand.
+
+One line still fails, and did so equally before the fixes: of 20 notes switched to a checklist and back, 3 to 6 are still in memory a few seconds after closing. The cause is not known. Over 240 ordinary notes, 2 or 3 stay and memory does not grow.
+
+| # | Result | What happens |
+|---|---|---|
+| F1 | Fixed 2026-12-23 | Pinning to a window that is behind another one sent the note behind too, while it kept the keyboard |
+| F2 | Fixed 2026-12-23 | A tray icon click, "Show open notes" and starting Anchor again left covered notes covered |
+| F3 | Fixed 2026-12-23 | "Bring to front" did nothing for a covered desktop note, or for a note whose window is minimized |
+| F4 | Fixed 2026-12-23 | Pinning to a minimized window hid the note at once, without a message |
+| F5 | Fixed 2026-12-23 | With "new notes: pinned to the desktop", a new note opened behind the other windows |
+| F6 | Fixed 2026-12-23 | Every closed checklist stayed in memory, because its rows were still subscribed to the note's tasks. Published program after a full garbage collection: 101 of 101 closed checklists still in memory before the fix, 2 of 301 after it, with 4 MB of live data left. Closed text notes were never leaked: WPF keeps them for about two seconds. Without a forced collection .NET still lets memory rise between its own collections: 32 MB private at the start, 89 MB after 300 checklists, rising ever more slowly. While an automation tool reads the windows, some closed ones stay longer (14 of 250), and private memory went up and down between 79 and 131 MB in one run and reached 169 MB in another. *Before the fix:* memory climbs with use. Published program, two runs: 123 to 124 MB working set at first, 177 to 181 MB after opening and closing 75 text notes, 190 to 199 MB after 75 checklists more, where the climb slows. |
+| F7 | Fixed 2026-12-23 | Choosing a ticked pin mode again did not turn it off |
+| F8 | Fixed 2026-12-23 | "Saved." after Ctrl+S stayed until dismissed. It now goes away after 4 seconds |
+| F9 | Fixed 2026-12-23 | Holding a dragged task at the edge of a long list did not scroll it. It now scrolls about 8 tasks a second |
+| F10 | Fixed 2026-12-23 | A long title filled most of the header, and dragging on it did not move the note |
+| F11 | Fixed 2026-12-23 | Esc did not close Settings or the notes list |
+
+`Notes_come_back_as_they_were_after_a_restart` failed once, then passed 6 times in a row. The cause was found during the renaming: the test host reported "done" before it had closed the database, so the test could delete its folder too early. With the file name `anchor.db` this happened every time in a direct comparison (`stickly.db`: never in 8 runs). The host now closes the database first. The app itself was not at fault.
+
+Not covered by any check: Win+D, Explorer restart, wallpaper change, second monitor, other scaling, sleep and Windows restart, virtual desktops; elevated and protected targets; exclusive full screen; reduced motion and the look of high contrast; a full disk. The installer checks and the performance tests were not repeated in this round.
+
+## Manual verification
+
+### MV-1 Win+D
+Pin a note to the desktop and attach another to Notepad.
+1. Press Win+D, wait 2 s, press Win+D again.
+2. Click an empty part of the desktop, then press Win+D twice again.
+3. While the desktop is showing, type in the desktop note.
+4. Press Alt+Tab.
+
+**Expected:** the desktop note stays visible and editable each time, and afterwards other windows cover it again. The Notepad note hides and returns with Notepad. Alt+Tab lists neither pinned note. **Observed:** not run yet.
+
+### MV-2 Explorer restart
+Task Manager → Windows Explorer → Restart, with one desktop-pinned and one window-pinned note open. **Expected:** both notes and the tray icon are present afterwards and text is intact. **Observed:** not run yet.
+
+### MV-3 Second monitor
+Move a note to the second monitor, unplug it, plug it back in. **Expected:** the note moves to a visible place, then returns. **Observed:** not run yet; no second monitor here.
+
+### MV-4 Scaling 100, 150, 200%
+Settings → System → Display → Scale, with notes open. **Expected:** text sharp, placement sensible, nothing clipped. **Observed:** not run yet (125% is the everyday setting here).
+
+### MV-5 Sleep, resume and Windows restart
+Turn on launch at startup and restart Windows. **Expected:** open notes return in place. **Observed:** not run yet.
+
+### MV-6 High contrast
+Settings → Accessibility → Contrast themes → pick one → Apply. Look at a note, a checklist, the notes list and Settings. **Expected:** everything readable in the theme's colours. **Observed:** not run yet.
+
+### MV-7 From Stickly to Anchor
+With Stickly installed and running, run `Anchor-Setup-1.0.0.exe` and let it start Anchor. **Expected:** Stickly closes; all notes, places and settings are there; one Start menu entry, one desktop shortcut if there was one, one uninstall entry; `%LocalAppData%\Stickly` is still there. **Observed:** not run yet.

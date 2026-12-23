@@ -1,0 +1,124 @@
+<Window x:Class="Anchor.App.Views.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Anchor.App.Controls"
+        Title="Anchor settings" Width="620" Height="520" MinWidth="520" MinHeight="380" WindowStartupLocation="CenterScreen" Background="{DynamicResource Background}" Foreground="{DynamicResource TextPrimary}"
+        FontFamily="{StaticResource TextFont}" FontSize="{StaticResource FontBody}" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style x:Key="Label" TargetType="TextBlock"><Setter Property="Margin" Value="0,16,0,6" /></Style>
+    <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Caption}"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Margin" Value="0,4,0,0" /></Style>
+    <Style x:Key="Page" TargetType="ScrollViewer"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /><Setter Property="Padding" Value="24,16,24,20" /><Setter Property="Focusable" Value="False" /></Style>
+    <Style x:Key="Nav" TargetType="TabItem">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="{StaticResource RadiusControl}" Padding="12,8" Margin="0,1" MinWidth="116"><ContentPresenter ContentSource="Header" /></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}" /></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Pressed}" /><Setter TargetName="Box" Property="TextElement.FontWeight" Value="SemiBold" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <TabControl TabStripPlacement="Left" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Nav}">
+    <TabControl.Template>
+      <ControlTemplate TargetType="TabControl">
+        <DockPanel>
+          <TabPanel DockPanel.Dock="Left" IsItemsHost="True" Margin="12,16,0,0" KeyboardNavigation.TabIndex="1" />
+          <Border Margin="12,12,12,12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}">
+            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" KeyboardNavigation.TabIndex="2" />
+          </Border>
+        </DockPanel>
+      </ControlTemplate>
+    </TabControl.Template>
+
+    <TabItem Header="General">
+      <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+        <c:ToggleBox x:Name="Startup" Content="Open Anchor when I sign in to Windows" />
+        <TextBlock x:Name="StartupNote" Style="{StaticResource Note}" Text="Available in the installed version. The portable version does not change Windows." Visibility="Collapsed" />
+        <c:ToggleBox x:Name="RestoreNotes" Content="Reopen the notes that were open last time" Margin="0,8,0,0" />
+        <c:ToggleBox x:Name="ExitOnLast" Content="Exit when I close the last note" Margin="0,8,0,0" />
+        <TextBlock Style="{StaticResource Note}" Text="Otherwise Anchor stays in the notification area by the clock. Closing a note never deletes it." />
+        <TextBlock Style="{StaticResource Label}" Text="New notes start as" />
+        <ComboBox x:Name="DefaultKind" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="New notes start as" />
+        <TextBlock Style="{StaticResource Label}" Text="When I open Anchor while it is running" />
+        <ComboBox x:Name="SecondLaunch" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="When I open Anchor while it is running" />
+        <TextBlock Style="{StaticResource Label}" Text="Shortcut for a new note, from any app" />
+        <DockPanel LastChildFill="False">
+          <TextBox x:Name="Hotkey" Style="{StaticResource Field}" Width="240" IsReadOnly="True" PreviewKeyDown="OnHotkeyKey" AutomationProperties.Name="Shortcut for a new note. Press the keys you want." />
+          <Button Content="Turn off" Margin="8,0,0,0" Click="OnHotkeyOff" />
+        </DockPanel>
+        <TextBlock x:Name="HotkeyStatus" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel></ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Appearance">
+      <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+        <TextBlock Style="{StaticResource Label}" Margin="0,0,0,6" Text="Theme" />
+        <ComboBox x:Name="ThemeBox" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Theme" />
+        <TextBlock Style="{StaticResource Label}" Text="Animations" />
+        <ComboBox x:Name="Motion" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Animations" />
+        <TextBlock Margin="0,24,0,0" FontWeight="SemiBold" Text="New notes" />
+        <TextBlock Style="{StaticResource Note}" Text="These apply to notes you create from now on. Change an existing note from its own menu." />
+        <TextBlock Style="{StaticResource Label}" Text="Colour" />
+        <ComboBox x:Name="DefaultColor" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Colour of new notes" />
+        <TextBlock x:Name="SizeLabel" Style="{StaticResource Label}" />
+        <Slider x:Name="Size" Width="240" HorizontalAlignment="Left" Minimum="10" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Text size of new notes" />
+        <TextBlock x:Name="OpacityLabel" Style="{StaticResource Label}" />
+        <Slider x:Name="OpacitySlider" Width="240" HorizontalAlignment="Left" Minimum="40" Maximum="100" TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" AutomationProperties.Name="Visibility of new notes in percent" />
+        <c:ToggleBox x:Name="Compact" Content="Compact" Margin="0,16,0,0" />
+        <c:ToggleBox x:Name="Frosted" Content="Frosted glass" Margin="0,8,0,0" />
+      </StackPanel></ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Pinning">
+      <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+        <TextBlock Style="{StaticResource Label}" Margin="0,0,0,6" Text="New notes are" />
+        <ComboBox x:Name="DefaultPin" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="How new notes are pinned" />
+        <c:ToggleBox x:Name="DefaultLocked" Content="Lock the position of new notes" Margin="0,12,0,0" />
+        <TextBlock Style="{StaticResource Label}" Text="When the window a note is pinned to closes" />
+        <ComboBox x:Name="TargetClosedBox" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="When the window a note is pinned to closes" />
+        <TextBlock Style="{StaticResource Note}" Text="The note itself is always kept." />
+        <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+          <Button Content="Recover off-screen notes" Click="OnRecover" />
+          <Button Content="Reset all open notes" Margin="8,0,0,0" Click="OnResetAll" />
+        </StackPanel>
+        <TextBlock x:Name="PinStatus" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel></ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Data">
+      <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+        <TextBlock FontWeight="SemiBold" Text="Backup" />
+        <TextBlock Style="{StaticResource Note}" Text="Anchor makes one automatic backup a day and keeps the last seven. A manual backup can go anywhere you like." />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <Button Content="Back up now…" Click="OnBackup" /><Button Content="Restore…" Margin="8,0,0,0" Click="OnRestore" />
+        </StackPanel>
+        <TextBlock Margin="0,24,0,0" FontWeight="SemiBold" Text="Export all notes" />
+        <TextBlock Style="{StaticResource Note}" Text="One file per note. Markdown keeps bold, italic and checkboxes. Plain text keeps only the words and checkboxes." />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <Button Content="Markdown…" Click="OnExportMarkdown" /><Button Content="Plain text…" Margin="8,0,0,0" Click="OnExportText" />
+        </StackPanel>
+        <TextBlock Margin="0,24,0,0" FontWeight="SemiBold" Text="Storage" />
+        <TextBlock x:Name="DataFolder" Style="{StaticResource Note}" />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <Button Content="Open data folder" Click="OnOpenFolder" /><Button Content="Open Trash" Margin="8,0,0,0" Click="OnOpenTrash" />
+        </StackPanel>
+      </StackPanel></ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="About">
+      <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+        <TextBlock Text="Anchor" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" />
+        <TextBlock x:Name="Version" Style="{StaticResource Note}" />
+        <TextBlock Margin="0,20,0,0" FontWeight="SemiBold" Text="Privacy" />
+        <TextBlock Style="{StaticResource Note}" Text="Everything stays on this PC. Anchor has no account, no tracking and never connects to the internet." />
+        <TextBlock Style="{StaticResource Note}" Text="The notes file is not encrypted. Anyone who can open your Windows account can read it." />
+        <TextBlock Style="{StaticResource Note}" Text="To pin a note to a window, Anchor reads that window's title, position and program name. It never reads what is inside the window. Only the program's file name is saved." />
+        <TextBlock Margin="0,20,0,6" FontWeight="SemiBold" Text="Third-party licences" />
+        <TextBox x:Name="Licences" IsReadOnly="True" TextWrapping="Wrap" Height="150" VerticalScrollBarVisibility="Auto" FontSize="{StaticResource FontCaption}" AutomationProperties.Name="Third-party licences" />
+      </StackPanel></ScrollViewer>
+    </TabItem>
+  </TabControl>
+</Window>

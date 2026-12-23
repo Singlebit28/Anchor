@@ -1,0 +1,52 @@
+# Decisions
+
+## D1 Notes stay independent top-level windows
+**Problem** Pin notes to the desktop or a window without risking them. **Alternatives** SetParent, cross-process owner, WorkerW, topmost. **Chosen** Unowned window, z-order plus WinEvents. **Why** SetParent destroyed the note when the parent crashed; see [pinning.md](pinning.md). **Trade-off** We must maintain z-order ourselves, and for about one frame a newly activated target may cover its note.
+
+## D2 One block list is the document in both modes
+**Problem** Switch note ↔ checklist without losing or duplicating anything. **Alternatives** Separate text and task tables; matching by text. **Chosen** An immutable ordered list of blocks (stable ID, text, formatting runs, done, spacer). The mode only changes how it is shown. **Why** Conversion cannot lose data because nothing is converted. **Trade-off** The rich text editor's paragraphs must be mapped back to block IDs.
+
+## D3 Undo by snapshots
+**Problem** Undo must work across mode switches; `RichTextBox` undo dies when its document is replaced. **Chosen** Our own history of immutable snapshots; the control's undo is off. **Trade-off** Undo steps are typing bursts rather than single characters.
+
+## D4 No DI container
+**Problem** Wire services together. **Chosen** Constructor injection, composed by hand in `App.xaml.cs`. **Why** About a dozen objects; the wiring is readable in one place and needs no package.
+
+## D5 Uniform window alpha instead of `AllowsTransparency`
+See [pinning.md](pinning.md). **Trade-off** Text fades with the window.
+
+## D6 Native tray icon
+**Chosen** `Shell_NotifyIcon` directly. **Why** Avoids loading Windows Forms for one icon, and we need `TaskbarCreated` handling anyway.
+
+## D7 Drawing without the graphics driver
+**Problem** Memory is above the 50 MB target. **Tried** Collector settings (non-concurrent, no tiered PGO): no measurable difference at idle, so not used (later: D14). Software rendering: private memory for one note fell from 65 to 32 MB, working set from 127 to 96 MB, handles from about 1090 to 570, with no idle CPU cost. **Chosen** `ProcessRenderMode = SoftwareOnly`. **Why** Notes are small and mostly still, so there is little for a graphics card to do. **Trade-off** Redrawing a very large window costs more CPU. The remaining memory is the .NET runtime and WPF themselves.
+
+## D8 Windows' own Fluent theme, with Anchor's accent
+**Problem** Native-looking controls without a UI library. **Chosen** .NET's built-in Fluent dictionaries, plus our own colour tokens, menus and list rows. **Trade-off** WPF replaces those dictionaries itself, so they are found by address rather than by object, and the Windows accent has to be redirected brush by brush.
+
+## D9 A folder, not a single trimmed file
+WPF does not support trimming, and a single file must unpack native parts at first start. The installer and the zip are already one file each.
+
+## D10 A place for each pin mode
+A note remembers one position per mode, so unpinning it from the desktop returns it to where it floated.
+
+## D11 Blank, untouched new notes are not kept
+Opening a note by mistake and closing it would otherwise fill the list. A note that was ever edited, titled or changed is always kept, even if it is empty now.
+
+## D12 User toggles are read from the toggle, not the click
+**Problem** Screen readers tick a box without clicking it. Code listening to `Click` showed the tick and stored nothing. **Chosen** `ToggleBox` and `Menus.Item` react to the change itself. **Found by** the installer check, which works the app through UI Automation.
+
+## D13 Renamed from Stickly to Anchor, with some old names kept
+**Problem** Rename everything without losing notes or breaking upgrades (2026-12-23). **Chosen** Copy the old notes once at first start and leave the originals; see [database.md](database.md). **Kept on purpose**
+- The installer's `AppId`: otherwise an upgrade would install a second program.
+- `application_id` "STKL" in the notes file: otherwise existing notes and backups would be refused.
+- The lock names `Local\Stickly-<hash>`: Stickly and Anchor then exclude each other on the same folder.
+- `stickly.db`, `SticklyData`, `.sticklybackup` and the old program, shortcut and Run names, wherever old data or an old install is looked for.
+
+**Trade-off** Two copies of the notes stay on the PC until the user deletes the old folder, and an upgraded program stays in a folder named `Stickly`.
+
+## D14 No profile-guided recompilation
+**Problem** In its first half minute of use, most of Anchor's CPU time was .NET recompiling code, not Anchor's own work. **Chosen** `TieredPGO` off. **Why** Starting and then typing for 10 s took 2.4 s of CPU instead of 4.4 s, with 15 MB less working set. Once warm, typing costs the same either way. **Trade-off** None measured; code that runs very hot for long could be slightly slower.
+
+## D15 MIT License, and terms of use in the downloads
+**Problem** Without a licence nobody may use the code, and Microsoft lets six files of the .NET runtime be passed on only to people who agree to terms protecting them. **Chosen** MIT for Anchor's own files; `assets/Terms-of-Use.txt` for the downloads, shown by setup and included in the zip. **Why** MIT is short and permissive, and leaves those files under their own terms. **Trade-off** One more page in setup; a silent install does not show it.
