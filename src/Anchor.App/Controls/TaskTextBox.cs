@@ -22,7 +22,6 @@ public sealed class TaskTextBox : NoteTextBox
         VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
         AcceptsReturn = false;
         AllowDrop = true;
-        Document.PagePadding = new Thickness(0);
         PasteRequested += blocks => Pasted?.Invoke(this, blocks);
     }
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Checklists: checkboxes follow the text size, line up with the first line of the task and sit close to it, and rows are compact again.
+
 ## 1.0.0 (2026-12-23, release candidate)
 First version. Called Stickly until 2026-12-23, now Anchor; notes, settings and backups from Stickly come over at the first start.
 

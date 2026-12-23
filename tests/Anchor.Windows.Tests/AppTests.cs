@@ -511,6 +511,61 @@ public class AppTests
         Assert.True(at > rows + 4, $"the list hardly scrolled: the task is at {at}, and {rows:0} fit");
     });
 
+    [Theory, InlineData(1), InlineData(1.25), InlineData(1.5)]
+    public Task Checkboxes_fit_the_text_at_every_size_and_scaling(double scaling) => AppHost.Run(async app =>
+    {
+        const string wraps = "a long task that has to wrap because it is much wider than the note is";
+        var n = await NoteWith(app, "converted", wraps);
+        await AppHost.Press(Key.L, Ctrl | Shift);
+        var w = app.WindowOf(n);
+        AppHost.Click(((ChecklistView)w.BodyHost.Content).AddButton);
+        await AppHost.Idle();
+        await AppHost.Type("added");
+        n.SetDone(n.Tasks[0].Id, true);
+        foreach (var size in new[] { 10.0, 14, 16, 24, 32 })
+        {
+            n.SetAppearance(n.Appearance with { FontSize = size });
+            await Check(w, size);
+        }
+        await AppHost.Press(Key.L, Ctrl | Shift);
+        Assert.Equal(["converted", wraps, "added"], Lines(n));
+        await AppHost.Press(Key.L, Ctrl | Shift);
+        await Check(w, 32);
+        app.Workspace.CloseNote(n);
+        app.Workspace.Open(n);
+        await Check(app.WindowOf(n), 32);
+
+        async Task Check(NoteWindow window, double size)
+        {
+            System.Windows.Media.VisualTreeHelper.SetRootDpi(window, new DpiScale(scaling, scaling));
+            window.Width = window.Width == 340 ? 341 : 340; // a resize, which also lays everything out for the new scaling
+            await AppHost.Idle();
+            await AppHost.Shot($"checklist-{scaling * 100}-{size}");
+            var list = ((ChecklistView)window.BodyHost.Content).List;
+            var rows = n.Tasks.Select(t =>
+            {
+                list.ScrollIntoView(t);
+                list.UpdateLayout();
+                var row = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(t);
+                var grid = (Grid)System.Windows.Media.VisualTreeHelper.GetChild(System.Windows.Media.VisualTreeHelper.GetChild(row, 0), 0);
+                var (box, text) = (grid.Children.OfType<ToggleBox>().Single(), grid.Children.OfType<TaskTextBox>().Single());
+                var line = text.Line.ContentStart.GetInsertionPosition(LogicalDirection.Forward).GetCharacterRect(LogicalDirection.Forward);
+                line.Offset((Vector)text.TranslatePoint(default, row));
+                return (Box: new Rect(box.TranslatePoint(default, row), box.RenderSize), Line: line, row.ActualHeight, Lines: Math.Round((row.ActualHeight - 10) / line.Height));
+            }).ToList();
+            var where = $"text size {size}, scaling {scaling}";
+            foreach (var (box, line, height, _) in rows)
+            {
+                Assert.True(Math.Abs(box.Width - size * 1.1) <= 0.6 && Math.Abs(box.Width - box.Height) < 0.01, $"the checkbox is {box.Size} at {where}");
+                Assert.True(Math.Abs((box.Top + box.Bottom) / 2 - (line.Top + line.Bottom) / 2) <= 1, $"checkbox {box} is not level with the first line {line} at {where}");
+                Assert.InRange(line.Left - box.Right, 8, 10);
+                Assert.True(height - line.Height * Math.Round((height - 10) / line.Height) <= 14.5, $"a row is {height} high at {where}");
+            }
+            Assert.True(rows[1].Lines > 1, "the long task did not wrap");
+            Assert.All(rows, r => Assert.True(Math.Abs(r.Box.Top - rows[0].Box.Top) < 0.01 && r.Box.Size == rows[0].Box.Size && Math.Abs(r.Line.Left - rows[0].Line.Left) < 0.01, $"rows differ at {where}"));
+        }
+    });
+
     [Fact]
     public Task Themes_define_the_same_names_and_stay_readable() => AppHost.Run(_ =>
     {

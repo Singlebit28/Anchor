@@ -14,7 +14,7 @@ Result words: Passed, Failed, Blocked, Untested, Requires Manual Verification. A
 |---|---|---|
 | Unit, 49 | Documents, conversion round trips, undo, save order, export, search, placement, pin transitions | Passed |
 | Integration, 19 | Database, migrations, backup, restore, damage, backups that cannot be read back, unusual files, notes from Stickly | Passed |
-| Windows, 49 | Pinning, the real screens in both themes, real mouse drags, whole-program runs | Passed |
+| Windows, 52 | Pinning, the real screens in both themes, real mouse drags, whole-program runs | Passed |
 | The published program, 17 | Notes from portable Stickly, crash recovery, sign-out, second launch, tray, restore, export, damaged file, portable copy, read-only folder, screen-reader toggles | Passed |
 | Installer, 17 | Silent and with its windows: install without administrator rights or .NET, refuse to uninstall while running, upgrade over a running copy, start at sign-in, desktop shortcut, launch at the end, uninstall, notes kept or deleted as answered | Passed under the old name, Stickly. Blocked under the name Anchor: the script refuses to run where an installed copy or its notes already exist |
 
@@ -30,6 +30,22 @@ Same test counts before and after, plus 5 new tests. The real-app and measuremen
 | Another program that is also called Stickly keeps its start entry and its data folder; our own are still moved and deleted | Passed, 5 checks with stand-in names and another AppId |
 | Setup shows the whole terms of use and keeps Next off until they are accepted; install with a desktop shortcut and uninstall through the windows | Passed with a stand-in program, stand-in names and another AppId |
 | Real Anchor setup over a real, running Stickly, and the first start on `%LocalAppData%\Stickly` | Requires Manual Verification (MV-7) |
+
+### Checklist layout (2026-12-23)
+Checkboxes were too large, too low and too far from the text: the row template's `TaskCheck` style never applied, because `ToggleBox` sets its own style in code, which wins inside a template.
+
+| Check | Result |
+|---|---|
+| `Checkboxes_fit_the_text_at_every_size_and_scaling`: text size 10, 14, 16, 24, 32; converted, added, ticked and wrapped tasks; to text and back; resized; closed and opened again | Passed; failed before the fix |
+| The same at 100 and 150% | Passed for layout and rounding only, simulated inside WPF; real display scaling Requires Manual Verification (MV-4) |
+| Light and dark, italic and bold tasks, Settings unchanged | Passed, by eye at 125% |
+| Real clicks: tick, untick, remove, undo, add, reorder (`C_Checklist` in `FeatureChecks`) | Passed |
+| Release files rebuilt 2026-12-24: unit, integration and Windows tests in Release, with the whole-program tests on the published `Anchor.exe` | Passed. The new setup itself was not run |
+| Focus ring around a checkbox (Shift+Tab from a task's text) | Requires Manual Verification: simulated keys do not make WPF show it |
+
+At text size 10 to 12 the remove button makes one-line rows up to 4 units taller than their text needs.
+
+`The_mouse_moves_resizes_and_reorders_and_a_lock_stops_the_first_two` and `Notes_yield_to_other_apps_and_clicking_one_brings_its_target_along` failed in one full run and once each in the next three repeats, then passed 6 times in a row and in a full run. Both use the real mouse, and the drag ended at the wrong place, so somebody using the mouse is likely but not proven.
 
 ### Windows matrix
 

@@ -1,5 +1,9 @@
 <UserControl x:Class="Anchor.App.Views.ChecklistView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:Anchor.App.Controls" Focusable="False">
+  <UserControl.Resources>
+    <!-- ToggleBox looks its style up by type. A Style set on it inside the row template would lose to that. -->
+    <Style TargetType="CheckBox" BasedOn="{StaticResource TaskCheck}" />
+  </UserControl.Resources>
   <DockPanel>
     <Button x:Name="AddButton" DockPanel.Dock="Bottom" Click="OnAdd" HorizontalAlignment="Left" Margin="10,2,10,6" Style="{StaticResource LinkButton}" Content="Add task" />
     <Grid>
@@ -29,7 +33,9 @@
               <Border x:Name="Grip" Background="Transparent" Cursor="SizeNS" ToolTip="Drag to reorder (Alt+Up or Alt+Down)" MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp">
                 <TextBlock x:Name="GripIcon" Text="&#xE76F;" Style="{StaticResource Icon}" FontSize="10" Foreground="{DynamicResource TextSecondary}" Opacity="0" VerticalAlignment="Top" Margin="0,10,0,0" />
               </Border>
-              <c:ToggleBox Grid.Column="1" Margin="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static c:FirstLineMargin.Instance}}" VerticalAlignment="Top" Style="{StaticResource TaskCheck}" IsChecked="{Binding IsDone, Mode=OneWay}" Toggled="OnCheck" AutomationProperties.Name="{Binding Name}" />
+              <c:ToggleBox Grid.Column="1" Margin="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static c:TaskCheckLayout.Instance}}" VerticalAlignment="Top"
+                           Width="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static c:TaskCheckLayout.Instance}}" Height="{Binding Width, RelativeSource={RelativeSource Self}}"
+                           IsChecked="{Binding IsDone, Mode=OneWay}" Toggled="OnCheck" AutomationProperties.Name="{Binding Name}" />
               <c:TaskTextBox Grid.Column="2" Task="{Binding}" Padding="0,5" FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                              Edited="OnEdited" PreviewKeyDown="OnTaskKey" LostKeyboardFocus="OnTaskLostFocus" Pasted="PasteInto" AutomationProperties.Name="{Binding Name}" />
               <Button x:Name="Remove" Grid.Column="3" Width="24" Height="24" VerticalAlignment="Top" Margin="0,3,0,0" Style="{StaticResource IconButton}" FontSize="10" Content="&#xE711;" Opacity="0"
