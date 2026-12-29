@@ -1,6 +1,6 @@
 # Database
 
-SQLite, one file: `%LocalAppData%\Anchor\anchor.db`. The portable version uses `AnchorData\` beside the program.
+SQLite, one file: `%LocalAppData%\Anchor\anchor.db`. The portable version uses `AnchorData\` beside the program, the Microsoft Store version `%LocalAppData%\Packages\SingleBit.AnchorNotes_…\LocalState\` (decision D16).
 
 ```mermaid
 erDiagram
@@ -39,6 +39,8 @@ Anchor was called Stickly until 2026-12-23. When `anchor.db` does not exist and 
 4. Only then does the copy get the name `anchor.db`. An interrupted run starts again.
 
 The old files are only read, never changed or deleted. An existing `anchor.db` is never overwritten or merged. The old places are `%LocalAppData%\Stickly`, `SticklyData\` beside a portable program, and the `--data-dir` folder itself. Damaged or newer data is copied as it is, so the normal messages below handle it. If `anchor.db` is deleted by hand while `stickly.db` still exists, the old notes are copied again.
+
+The Store version does the same at its first start with `%LocalAppData%\Anchor\anchor.db`, or with Stickly's notes if there is no installed Anchor.
 
 The schema and `application_id` did not change, and Settings can restore `.sticklybackup` files.
 

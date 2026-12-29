@@ -47,7 +47,7 @@ public partial class App : Application
         _theme = new ThemeService(this);
         _theme.Apply(new AppSettings());
         var at = Array.IndexOf(e.Args, "--data-dir");
-        _paths = AppPaths.Resolve(AppContext.BaseDirectory, at >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null);
+        _paths = AppPaths.Resolve(AppContext.BaseDirectory, at >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null, StorePackage.FamilyName);
 
         try { _paths.Prepare(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -68,7 +68,7 @@ public partial class App : Application
         if (!_instance.IsFirst) { _instance.SignalFirst(); Shutdown(); return; }
 
         // The uninstaller looks for this name, so it never removes a running program. See installer\Anchor.iss.
-        try { if (!_paths.IsPortable) _installedRunning = new Mutex(false, "Anchor-installed-running"); }
+        try { if (!_paths.IsPortable && !_paths.IsStore) _installedRunning = new Mutex(false, "Anchor-installed-running"); }
         catch (UnauthorizedAccessException) { } // a copy with other rights holds the name; only the uninstaller's check for a running Anchor depends on it
 
         _log = new FileLog(_paths.Logs);
@@ -107,7 +107,7 @@ public partial class App : Application
         SystemEvents.PowerModeChanged += OnPowerChanged;
 
         if (_settings.Current.RestoreNotes) _workspace.OpenPrevious();
-        if (!_workspace.HasOpenNotes && !e.Args.Contains(StartupRegistration.Argument))
+        if (!_workspace.HasOpenNotes && !StartupRegistration.StartedAtSignIn(e.Args))
             if (_workspace.Notes.Any(n => !n.IsDeleted)) _workspace.ShowManager(); else _workspace.Create();
 
         _log.Info($"Started with {notes.Count} notes in {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
@@ -133,18 +133,21 @@ public partial class App : Application
         catch (Exception e) when (e is UnauthorizedAccessException or WaitHandleCannotBeOpenedException) { return null; }
     }
 
-    /// <summary>Copies the notes from the time the app was called Stickly, once, and never while Stickly is using them.</summary>
+    /// <summary>Copies the notes of Stickly, or for the Store version of an installed Anchor, once, and never while that program is using them.</summary>
     private bool BringOldNotes()
     {
         if (!LegacyData.IsWaiting(_paths)) return true;
         using var old = Lock(_paths.LegacyRoot);
         if (old is not { IsFirst: true })
         {
-            DialogWindow.Ask(null, _theme, "Stickly is still running", "Stickly is now called Anchor. Right-click the Stickly icon near the clock and choose Exit, then start Anchor again. Your notes come with you.", "Close");
+            if (Path.GetFileName(_paths.LegacyDatabase) == "anchor.db")
+                DialogWindow.Ask(null, _theme, "The other Anchor is still running", "Anchor was installed here before without the Microsoft Store. Right-click its icon near the clock and choose Exit, then start this Anchor again. Your notes are copied over.", "Close");
+            else
+                DialogWindow.Ask(null, _theme, "Stickly is still running", "Stickly is now called Anchor. Right-click the Stickly icon near the clock and choose Exit, then start Anchor again. Your notes come with you.", "Close");
             return false;
         }
         LegacyData.Copy(_paths);
-        _log.Info("Copied the notes from Stickly");
+        _log.Info("Copied the older notes");
         return true;
     }
 

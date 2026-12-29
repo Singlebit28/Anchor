@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (not published)
+- Prepared for the Microsoft Store as "Anchor Notes": start at sign-in uses Windows' startup task there, and notes are kept in the Store version's own folder. Its first start copies the notes of an installed Anchor, or of Stickly, and leaves the originals.
+- The privacy text and Settings say that uninstalling the Store version deletes its notes, and to back up first.
+
 ## 1.0.2 (2026-12-29)
 - A note pinned to a window stays in front of it when you finish dragging that window. It used to drop behind.
 - The daily backup is also made while Anchor stays open for days. It used to be made only at the start.

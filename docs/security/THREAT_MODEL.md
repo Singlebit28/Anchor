@@ -20,7 +20,7 @@ Anchor is one program for one Windows user. It has no server, account, network c
 | A second start of Anchor | The same user and session | A named event without any content. It can only show the notes or make an empty one |
 | Window messages from other programs | The same user | Tray, shortcut and display messages only. None carries text or a path |
 
-Operations with reach beyond Anchor: one `Run` entry for start at sign-in (only if turned on), moving and ordering the user's windows through public Windows calls, and opening the data folder in Explorer.
+Operations with reach beyond Anchor: one `Run` entry, or in the Store version a startup task, for start at sign-in (only if turned on), moving and ordering the user's windows through public Windows calls, and opening the data folder in Explorer.
 
 ## Threats
 | Threat | Answer | What remains |

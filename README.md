@@ -73,4 +73,4 @@ If PowerShell refuses to run the scripts, start them with `powershell -Execution
 | [docs/testing.md](docs/testing.md) | What was tested, results and measurements |
 
 ## Licence
-The source code is under the [MIT License](LICENSE). The downloads also contain parts by others, including six Microsoft files with their own conditions: see the [terms of use](assets/Terms-of-Use.txt) and the [third-party licences](assets/Third-Party-Licences.txt).
+The source code is under the [MIT License](LICENSE). The downloads also contain parts by others, including seven Microsoft files with their own conditions: see the [terms of use](assets/Terms-of-Use.txt) and the [third-party licences](assets/Third-Party-Licences.txt).

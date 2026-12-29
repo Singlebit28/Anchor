@@ -5,8 +5,9 @@ Anchor itself contains the following components, each under its own licence.
 - .NET 10 runtime and Windows Presentation Foundation, Microsoft and .NET Foundation. MIT licence, except:
   - coreclr.dll, Microsoft.DiaSymReader.Native.amd64.dll, PresentationNative_cor3.dll, vcruntime140_cor3.dll and
     wpfgfx_cor3.dll: .NET Library License (https://dotnet.microsoft.com/dotnet_library_license.htm).
-  - D3DCompiler_47_cor3.dll: Windows SDK License (https://learn.microsoft.com/legal/windows-sdk/license).
+  - D3DCompiler_47_cor3.dll and Microsoft.Windows.SDK.NET.dll: Windows SDK License (https://learn.microsoft.com/legal/windows-sdk/license).
 - Microsoft.Data.Sqlite 10.0.16, Microsoft. MIT licence.
+- C#/WinRT (WinRT.Runtime.dll), Microsoft. MIT licence.
 - CommunityToolkit.Mvvm 8.4.2, .NET Foundation and Contributors. MIT licence.
 - SQLitePCLRaw 2.1.14, Copyright 2014-2024 SourceGear, LLC. Apache License 2.0.
 - SQLite, D. Richard Hipp and others. Public domain (https://sqlite.org/copyright.html).

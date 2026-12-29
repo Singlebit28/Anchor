@@ -43,6 +43,16 @@ Same test counts before and after, plus 5 new tests. The real-app and measuremen
 
 One early run, before the fix, stopped with "the window did not move" instead. It did not happen again in the 9 runs after it; cause not known.
 
+### Microsoft Store package (2026-12-29, version 1.0.3)
+
+| Check | Result |
+|---|---|
+| Unit 50, integration 32 (new: the Store version copies an installed Anchor's notes, also from a `-wal`, and leaves them unchanged) | Passed |
+| All window tests, Debug: 59, 17 opt-in checks skipped (new: manifest and code use the same names) | Passed |
+| Whole-program tests with the published 1.0.3 files that are in the package | Passed: 21, 3 opt-in checks skipped |
+| Inside `Anchor-Store-1.0.3.msix`: identity as in Partner Center, version 1.0.3.0, no other package needed, no portable marker | Passed |
+| Everything that needs the package installed, and Microsoft's certification | Requires Manual Verification (MV-8) |
+
 ### Second security audit (2026-12-29, after 1.0.1)
 Results for every requested scenario: [security/REGRESSION_TEST_REPORT.md](security/REGRESSION_TEST_REPORT.md). Before and after: [security/PERFORMANCE_AUDIT.md](security/PERFORMANCE_AUDIT.md).
 
@@ -199,3 +209,6 @@ Settings → Accessibility → Contrast themes → pick one → Apply. Look at a
 
 ### MV-7 From Stickly to Anchor
 With Stickly installed and running, run `Anchor-Setup-1.0.2.exe` and let it start Anchor. **Expected:** Stickly closes; all notes, places and settings are there; one Start menu entry, one desktop shortcut if there was one, one uninstall entry; `%LocalAppData%\Stickly` is still there. **Observed:** not run yet.
+
+### MV-8 Store version
+Install Anchor Notes from the Store, for example through a private audience, best on a PC or account without real notes. **Expected:** (1) with an Anchor from the setup file running, it asks to exit that one, then copies its notes and leaves the originals; (2) "Open Anchor when I sign in" can be turned on and off and shows the same in Windows Settings → Apps → Startup; turned off there, Anchor explains where to turn it on; (3) after signing in, Anchor starts without opening the notes list; (4) restoring a backup restarts Anchor with the same data folder; (5) **Open data folder** shows `anchor.db`; (6) after uninstalling, the Store version's folder is gone and `%LocalAppData%\Anchor` is untouched. **Observed:** not run yet.

@@ -6,14 +6,14 @@ By installing or using this copy of Anchor you agree to these terms.
 
 Anchor's own files are under the MIT License, at the end of this text. Section 2 does not limit what that licence allows.
 
-2. SIX MICROSOFT FILES
+2. SEVEN MICROSOFT FILES
 
 This copy contains files that belong to Microsoft and are licensed, not sold:
 
 - coreclr.dll, Microsoft.DiaSymReader.Native.amd64.dll, PresentationNative_cor3.dll, vcruntime140_cor3.dll and wpfgfx_cor3.dll, under the .NET Library License: https://dotnet.microsoft.com/dotnet_library_license.htm
-- D3DCompiler_47_cor3.dll, under the Windows SDK License: https://learn.microsoft.com/legal/windows-sdk/license
+- D3DCompiler_47_cor3.dll and Microsoft.Windows.SDK.NET.dll, under the Windows SDK License: https://learn.microsoft.com/legal/windows-sdk/license
 
-You may use these six files, and pass them on, only as an unmodified part of Anchor or of another program that Microsoft's terms allow, and only on Microsoft operating systems. You accept Microsoft's terms above for them. In particular, you may not:
+You may use these seven files, and pass them on, only as an unmodified part of Anchor or of another program that Microsoft's terms allow, and only on Microsoft operating systems. You accept Microsoft's terms above for them. In particular, you may not:
 
 - work around their technical limits;
 - reverse engineer, decompile or disassemble them, except where the law or the licence of an open source part in them allows it;

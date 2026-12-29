@@ -38,6 +38,8 @@ Click it to bring your open notes to the front. Right-click it for a new note, a
 ## Backups
 Anchor makes a backup every day and keeps the last seven. In **Settings → Data** you can back up to any place, restore, or export. Restoring first backs up what you have now.
 
+**Version from the Microsoft Store:** uninstalling it deletes your notes and the automatic backups. First choose **Back up now** and save the backup in another folder, such as Documents.
+
 Markdown export keeps bold, italic and checkboxes, but not underline, which Markdown does not have. Plain text keeps only words and checkboxes. Colours and other looks are never exported; a backup keeps everything.
 
 ## Shortcuts

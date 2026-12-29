@@ -6,6 +6,7 @@ Machine-readable list: [sbom.cdx.json](sbom.cdx.json) (CycloneDX), made from the
 | Part | Version | Licence | Why |
 |---|---|---|---|
 | .NET runtime and Windows Desktop runtime | 10.0.16 | MIT, six Microsoft files under their own terms | Runs the program |
+| Windows SDK projection (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`), from 1.0.3 | 10.0.22000.57 | Windows SDK License; MIT | Start at sign-in in the Store version (D16) |
 | Microsoft.Data.Sqlite (and .Core) | 10.0.16 | MIT | Storage |
 | SQLitePCLRaw: bundle, core, lib, provider | 2.1.14 | Apache 2.0 | Comes with Microsoft.Data.Sqlite. Contains SQLite 3.54.0 |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | View models |

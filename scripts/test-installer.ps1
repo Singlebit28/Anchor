@@ -1,9 +1,11 @@
 # Installs, runs, upgrades and uninstalls the finished setup, for this user, and checks each step.
 # Refuses to start if Anchor, or Stickly as it was called before, or the notes of either are already on this PC: it removes them at the end.
+# -Version tests the setup of another version than the one in Directory.Build.props.
+param([string]$Version)
 . "$PSScriptRoot\common.ps1"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -Namespace Native -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);'
-$version = ([xml](Get-Content "$Root\Directory.Build.props")).Project.PropertyGroup.Version
+if (-not $Version) { $Version = ([xml](Get-Content "$Root\Directory.Build.props")).Project.PropertyGroup.Version }
 $setup = "$Root\release\Anchor-Setup-$version.exe"
 $dir = "$env:LOCALAPPDATA\Programs\Anchor"; $data = "$env:LOCALAPPDATA\Anchor"
 $link = "$([Environment]::GetFolderPath('Programs'))\Anchor.lnk"

@@ -29,6 +29,7 @@ internal static class NativeMethods
         public uint InfoFlags; public Guid Guid; public nint BalloonIcon;
     }
 
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFamilyName(ref uint length, [Out] char[] name);
     [DllImport("user32")] public static extern bool EnumWindows(EnumWindowsProc proc, nint param);
     [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(nint hwnd, StringBuilder name, int max);
     [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(nint hwnd, StringBuilder text, int max);

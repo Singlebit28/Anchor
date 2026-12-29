@@ -400,6 +400,40 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public void The_Store_version_copies_the_notes_of_an_installed_Anchor_and_leaves_them_alone()
+    {
+        AppPaths Store() => AppPaths.Resolve(_dir, null, "Some.Package_x", _dir);
+        Assert.Equal((Path.Combine(_dir, "Packages", "Some.Package_x", "LocalState"), Path.Combine(_dir, "Stickly", "stickly.db"), true), (Store().Root, Store().LegacyDatabase, Store().IsStore));
+
+        var installed = AppPaths.Resolve(_dir, null, null, _dir);
+        installed.Prepare();
+        var db = new NotesDatabase(installed.Database);
+        db.Initialize();
+        new BackupService(db, installed.Backups).CreateDaily();
+        var n = Rich();
+        SqliteConnection.ClearAllPools();
+        // Copied while a connection is open, so that the note is only in the -wal file, as after a crash.
+        using (db.Open())
+        {
+            new SqliteNoteStore(db).Save([n]);
+            foreach (var s in Suffixes) File.Copy(installed.Database + s, Path.Combine(_dir, "crashed" + s));
+        }
+        SqliteConnection.ClearAllPools();
+        foreach (var s in Suffixes) File.Move(Path.Combine(_dir, "crashed" + s), installed.Database + s, true);
+        var before = Suffixes.Select(s => File.ReadAllBytes(installed.Database + s)).ToArray();
+        Assert.True(before[1].Length > 0);
+
+        var paths = Store();
+        paths.Prepare();
+        Assert.True(LegacyData.IsWaiting(paths));
+        LegacyData.Copy(paths);
+        AssertSame(n, new SqliteNoteStore(new NotesDatabase(paths.Database)).LoadNotes().Single());
+        Assert.Contains(Directory.GetFiles(paths.Backups), f => Path.GetFileName(f).StartsWith("auto-") && f.EndsWith(BackupService.Extension));
+        Assert.Equal(before, Suffixes.Select(s => File.ReadAllBytes(installed.Database + s)));
+        Assert.False(LegacyData.IsWaiting(Store()));
+    }
+
+    [Fact]
     public void Paths_know_where_Stickly_kept_its_data()
     {
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

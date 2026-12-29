@@ -44,6 +44,26 @@
     },
     {
       "type": "library",
+      "name": "Microsoft.Windows.SDK.NET.Ref",
+      "version": "10.0.22000.57",
+      "purl": "pkg:nuget/Microsoft.Windows.SDK.NET.Ref@10.0.22000.57",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a5169f50d6375021d497d0098e1e5a0c8da50f58c5bffe986b478690ef054998d8aede6c4369560963b5ff5cceb26a8189f96eff13f53cb57d302adc37ef3d71"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Windows SDK License",
+            "url": "https://aka.ms/WinSDKLicenseURL"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "CommunityToolkit.Mvvm",
       "version": "8.4.2",
       "purl": "pkg:nuget/CommunityToolkit.Mvvm@8.4.2",

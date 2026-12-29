@@ -56,7 +56,7 @@ public partial class SettingsWindow : Window
         Check(DefaultLocked, s.DefaultLocked, (x, v) => x with { DefaultLocked = v });
         Choose(TargetClosedBox, s.TargetClosed, (x, v) => x with { TargetClosed = v }, (TargetClosed.KeepFloating, "Leave the note on screen"), (TargetClosed.PinToDesktop, "Pin the note to the desktop"), (TargetClosed.CloseNote, "Close the note, keep it saved"));
 
-        DataFolder.Text = paths.Root + (paths.IsPortable ? "\nPortable: this folder travels with the app." : "");
+        DataFolder.Text = paths.Root + (paths.IsPortable ? "\nPortable: this folder travels with the app." : paths.IsStore ? "\nUninstalling Anchor deletes this folder, with your notes and the automatic backups. Back up to another folder first." : "");
         var assembly = Assembly.GetExecutingAssembly();
         Version.Text = $"Version {assembly.GetName().Version?.ToString(3)}, build {assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}, .NET {Environment.Version}";
         using var licences = assembly.GetManifestResourceStream("Licences.txt");

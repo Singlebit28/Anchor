@@ -1,6 +1,6 @@
 ; Per-user installer. Built by scripts\package.ps1, which passes AppVersion.
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.3"
 #endif
 
 [Setup]
@@ -17,7 +17,7 @@ DisableProgramGroupPage=yes
 DefaultGroupName=Anchor
 UninstallDisplayIcon={app}\Anchor.exe
 UninstallDisplayName=Anchor
-; Microsoft allows six of the bundled files to be passed on only to people who agree to terms.
+; Microsoft allows seven of the bundled files to be passed on only to people who agree to terms.
 LicenseFile=..\assets\Terms-of-Use.txt
 SetupIconFile=..\assets\icons\anchor.ico
 ArchitecturesAllowed=x64compatible

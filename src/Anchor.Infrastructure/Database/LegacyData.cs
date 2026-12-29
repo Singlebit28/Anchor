@@ -2,7 +2,10 @@ using Microsoft.Data.Sqlite;
 
 namespace Anchor.Infrastructure.Database;
 
-/// <summary>Anchor was called Stickly. The first start under the new name copies the old notes and leaves the originals as they are.</summary>
+/// <summary>
+/// Anchor was called Stickly. The first start under the new name copies the old notes and leaves the originals as they are.
+/// The first start of the Store version does the same with the notes of an installed Anchor.
+/// </summary>
 public static class LegacyData
 {
     private const string OldExtension = ".sticklybackup";
@@ -13,14 +16,14 @@ public static class LegacyData
         && Directory.GetFiles(paths.Root, Path.GetFileName(paths.Database) + ".damaged-*").Length == 0; // a repair was interrupted: Anchor's own data comes first
 
     /// <summary>
-    /// The caller must hold Stickly's instance lock, so that no program is writing to the old files.
+    /// The caller must hold the old folder's instance lock, so that no program is writing to the old files.
     /// The database appears under its final name last: an interrupted copy simply starts again.
     /// </summary>
     public static void Copy(AppPaths paths)
     {
         var oldBackups = Path.Combine(paths.LegacyRoot, "backups");
         if (Directory.Exists(oldBackups))
-            foreach (var file in Directory.GetFiles(oldBackups, "*" + OldExtension))
+            foreach (var file in Directory.GetFiles(oldBackups).Where(f => Path.GetExtension(f) is OldExtension or BackupService.Extension))
             {
                 var target = Path.Combine(paths.Backups, Path.GetFileNameWithoutExtension(file) + BackupService.Extension);
                 if (File.Exists(target)) continue;

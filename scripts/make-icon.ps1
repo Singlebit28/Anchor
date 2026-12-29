@@ -35,6 +35,7 @@ function Get-Frame([Drawing.Bitmap]$b) {
 
 $folder = Join-Path $Root 'assets\icons'
 $frames = foreach ($n in 16, 20, 24, 32, 40, 48, 64, 256) { $b = New-Picture $n; [pscustomobject]@{ Size = $n; Data = (Get-Frame $b) }; if ($n -eq 256) { $b.Save((Join-Path $folder 'anchor-256.png')) }; $b.Dispose() }
+$large = New-Picture 1024; $large.Save((Join-Path $folder 'anchor-1024.png')); $large.Dispose() # the Store package's pictures are made from this one
 $out = New-Object IO.BinaryWriter ([IO.File]::Create((Join-Path $folder 'anchor.ico')))
 $out.Write([int16]0); $out.Write([int16]1); $out.Write([int16]$frames.Count)
 $at = 6 + 16 * $frames.Count
