@@ -39,6 +39,8 @@ public sealed class BackupService(NotesDatabase database, string folder)
         if (File.Exists(file)) return false;
         Create(file);
         foreach (var old in Directory.GetFiles(folder, AutoPrefix + "*" + Extension).OrderDescending().Skip(KeepAutomatic)) File.Delete(old);
+        // A backup that was cut off, for example by signing out, leaves a copy of the notes that nobody would ever find.
+        foreach (var left in Directory.GetFiles(folder, "*" + Extension + ".*.tmp").Where(f => File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1))) File.Delete(left);
         return true;
     }
 
@@ -61,7 +63,7 @@ public sealed class BackupService(NotesDatabase database, string folder)
     /// <returns>The safety backup of the data that was replaced.</returns>
     public string Restore(string source)
     {
-        NotesDatabase.Validate(source);
+        NotesDatabase.ValidateForRestore(source);
         var safety = CreateSafety("before-restore");
         try { CopyIn(source); new SqliteNoteStore(database).LoadNotes(); }
         catch { CopyIn(safety); throw; }

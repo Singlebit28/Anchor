@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2 (2026-12-29)
+- A note pinned to a window stays in front of it when you finish dragging that window. It used to drop behind.
+- The daily backup is also made while Anchor stays open for days. It used to be made only at the start.
+- A backup chosen in Settings is restored only if its tables are exactly the ones Anchor makes. A prepared file could silently empty notes that were saved later.
+- A notes file with a value that cannot be read now leads to the usual repair with a backup, instead of only an error message.
+- Permanently deleted text is overwritten in the notes file.
+- Damaged settings can no longer stop notes from being saved.
+- Pasting broken rich text falls back to its plain text instead of showing an error.
+- If a copy of Anchor started as administrator is using the notes, a second start says so instead of failing silently.
+- An unsaved edit is kept if deleting its note fails.
+- Uninstalling removes the sign-in entry only if it belongs to the installed copy (from the next new installation on; an upgraded copy still removes it always), and offers to delete a data folder only if Anchor's notes are in it.
+
 ## 1.0.1 (2026-12-24)
 - Checklists: checkboxes follow the text size, line up with the first line of the task and sit close to it, and rows are compact again.
 

@@ -95,7 +95,7 @@ public class SaveQueueTests
             }
             finally { Interlocked.Decrement(ref Concurrent); }
         }
-        public void DeletePermanently(IReadOnlyCollection<Guid> ids) { foreach (var id in ids) Rows.Remove(id); }
+        public void DeletePermanently(IReadOnlyCollection<Guid> ids) { if (Failures-- > 0) throw new IOException("disk full"); foreach (var id in ids) Rows.Remove(id); }
     }
 
     private static Note N(Guid id, string title) => new() { Id = id, Title = title };
@@ -161,6 +161,18 @@ public class SaveQueueTests
         await q.DeletePermanentlyAsync([id]);
         await q.FlushAsync();
         Assert.Empty(store.Rows);
+    }
+
+    [Fact]
+    public async Task A_failed_deletion_keeps_the_unsaved_edit()
+    {
+        var store = new FakeStore { Failures = 1 };
+        await using var q = new SaveQueue(store);
+        var id = Guid.NewGuid();
+        q.Enqueue(N(id, "still wanted"));
+        Assert.False(await q.DeletePermanentlyAsync([id]));
+        Assert.True(await q.FlushAsync());
+        Assert.Equal("still wanted", store.Rows[id].Title);
     }
 
     private static CancellationToken TestContextToken => CancellationToken.None;

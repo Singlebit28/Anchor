@@ -11,7 +11,8 @@ Helpful to include: the Anchor and Windows versions, the steps, and what an atta
 ## What to expect of Anchor
 - It runs with your normal rights and never needs administrator rights.
 - It has no network code. See [PRIVACY.md](PRIVACY.md).
-- Backups are checked before they replace your notes, and your current notes are backed up first.
+- Backups are checked before they replace your notes, and your current notes are backed up first. Still, restore only backups you made yourself.
+- The last audit is in [docs/security](docs/security/SECURITY_AUDIT.md).
 
 ## Known limits, not vulnerabilities
 - Notes, backups and exports are not encrypted. Other programs running under your Windows account can read them.

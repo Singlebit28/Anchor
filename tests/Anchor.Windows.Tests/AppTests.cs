@@ -138,6 +138,18 @@ public class AppTests
         Assert.Equal(["x last", "  same!", "  same"], Tasks(n));
     });
 
+    [Theory]
+    [InlineData(@"{\rtf1{\pict 89")]
+    [InlineData(@"{\rtf1{\pict\pngblip\picw10\pich10 8950")]
+    public Task Broken_rich_text_is_pasted_as_plain_text(string rtf) => Ui.Run(() =>
+    {
+        var data = new DataObject();
+        data.SetData(DataFormats.Rtf, rtf);
+        data.SetData(DataFormats.UnicodeText, "plain");
+        Assert.Equal("plain", Assert.Single(BlockText.FromClipboard(data)!).Text);
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public Task Pasting_keeps_bold_but_not_fonts() => AppHost.Run(async app =>
     {

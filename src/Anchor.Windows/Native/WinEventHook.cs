@@ -8,7 +8,7 @@ namespace Anchor.Windows.Native;
 /// </summary>
 public sealed class WinEventHook : IDisposable
 {
-    public const uint Foreground = 0x0003, MinimizeStart = 0x0016, MinimizeEnd = 0x0017, Destroy = 0x8001, Show = 0x8002, Hide = 0x8003, LocationChange = 0x800B, Cloaked = 0x8017, Uncloaked = 0x8018;
+    public const uint Foreground = 0x0003, MoveSizeEnd = 0x000B, MinimizeStart = 0x0016, MinimizeEnd = 0x0017, Destroy = 0x8001, Show = 0x8002, Hide = 0x8003, LocationChange = 0x800B, Cloaked = 0x8017, Uncloaked = 0x8018;
 
     private static int _active;
     private readonly WinEventProc _callback; // keeps the delegate alive while native code holds a pointer to it

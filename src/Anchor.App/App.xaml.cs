@@ -37,6 +37,7 @@ public partial class App : Application
     private GlobalHotkey? _hotkey;
     private bool _hotkeyWorks, _exiting;
     private int _recentErrors;
+    private DateTime _backupFailed;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -56,11 +57,19 @@ public partial class App : Application
             return;
         }
 
-        _instance = new SingleInstance(_paths.Root);
+        _instance = Lock(_paths.Root);
+        if (_instance is null)
+        {
+            // The other copy has more rights, for example because it was started as administrator, so it cannot be asked to show itself.
+            DialogWindow.Ask(null, _theme, "Anchor is already running", "Another copy is using these notes with different rights, probably because it was started as administrator. Exit that copy, then start Anchor again.", "Close");
+            Shutdown(1);
+            return;
+        }
         if (!_instance.IsFirst) { _instance.SignalFirst(); Shutdown(); return; }
 
         // The uninstaller looks for this name, so it never removes a running program. See installer\Anchor.iss.
-        if (!_paths.IsPortable) _installedRunning = new Mutex(false, "Anchor-installed-running");
+        try { if (!_paths.IsPortable) _installedRunning = new Mutex(false, "Anchor-installed-running"); }
+        catch (UnauthorizedAccessException) { } // a copy with other rights holds the name; only the uninstaller's check for a running Anchor depends on it
 
         _log = new FileLog(_paths.Logs);
         DispatcherUnhandledException += OnUiError;
@@ -72,10 +81,10 @@ public partial class App : Application
         IReadOnlyList<Note> notes;
         try
         {
-            if (!BringOldNotes() || !OpenDatabase(database)) { Shutdown(1); return; }
             var store = new SqliteNoteStore(database);
+            if (!BringOldNotes() || OpenDatabase(database, store) is not { } opened) { Shutdown(1); return; }
+            notes = opened;
             _settings = new SettingsService(store);
-            notes = store.LoadNotes();
             _saves = new SaveQueue(store);
         }
         catch (Exception error)
@@ -102,15 +111,34 @@ public partial class App : Application
             if (_workspace.Notes.Any(n => !n.IsDeleted)) _workspace.ShowManager(); else _workspace.Create();
 
         _log.Info($"Started with {notes.Count} notes in {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
-        Task.Run(() => { try { _backups.CreateDaily(); } catch (Exception error) { _log.Error("Daily backup failed", error); } });
+        Task.Run(BackUpDaily);
+        _saves.StateChanged += (state, _) => { if (state == SaveState.Saved) Task.Run(BackUpDaily); }; // Anchor can stay open for weeks
+    }
+
+    /// <summary>Does nothing if today's backup exists, or while Anchor stops or restores a backup. After a failure it waits for the next day or the next start.</summary>
+    private void BackUpDaily()
+    {
+        lock (_backups)
+        {
+            if (_exiting || _backupFailed == DateTime.Today) return;
+            try { _backups.CreateDaily(); }
+            catch (Exception error) { _backupFailed = DateTime.Today; _log.Error("Daily backup failed", error); }
+        }
+    }
+
+    /// <summary>Null if the lock belongs to a copy with other rights, for example one that was started as administrator.</summary>
+    private static SingleInstance? Lock(string folder)
+    {
+        try { return new SingleInstance(folder); }
+        catch (Exception e) when (e is UnauthorizedAccessException or WaitHandleCannotBeOpenedException) { return null; }
     }
 
     /// <summary>Copies the notes from the time the app was called Stickly, once, and never while Stickly is using them.</summary>
     private bool BringOldNotes()
     {
         if (!LegacyData.IsWaiting(_paths)) return true;
-        using var old = new SingleInstance(_paths.LegacyRoot);
-        if (!old.IsFirst)
+        using var old = Lock(_paths.LegacyRoot);
+        if (old is not { IsFirst: true })
         {
             DialogWindow.Ask(null, _theme, "Stickly is still running", "Stickly is now called Anchor. Right-click the Stickly icon near the clock and choose Exit, then start Anchor again. Your notes come with you.", "Close");
             return false;
@@ -120,30 +148,33 @@ public partial class App : Application
         return true;
     }
 
-    /// <summary>Opens and upgrades the notes file. A damaged file is never touched without the user's decision.</summary>
-    private bool OpenDatabase(NotesDatabase database)
+    /// <summary>Opens and upgrades the notes file and reads it. A damaged file is never touched without the user's decision.</summary>
+    /// <returns>Null if the user chose to close Anchor instead.</returns>
+    private IReadOnlyList<Note>? OpenDatabase(NotesDatabase database, SqliteNoteStore store)
     {
-        try { database.Initialize(() => _backups.CreateSafety("before-upgrade")); return true; }
+        try { database.Initialize(() => _backups.CreateSafety("before-upgrade")); return store.LoadNotes(); }
         catch (DatabaseTooNewException e)
         {
             DialogWindow.Ask(null, _theme, "These notes need a newer Anchor", e.Message + " Nothing was changed. Install the latest version to open them.", "Close");
-            return false;
+            return null;
         }
         catch (DatabaseCorruptException e)
         {
             _log.Error("Database is damaged", e);
             var backup = _backups.List().FirstOrDefault(IsUsable);
+            SqliteConnection.ClearAllPools(); // so that the user can move or copy these files while the question is open
             const string kept = "The damaged file will be kept beside it, never deleted.";
             var fresh = "Start empty";
             var choice = backup is null
                 ? DialogWindow.Ask(null, _theme, "Your notes file is damaged", $"Anchor found no usable backup. You can start with an empty file. {kept}", fresh, "Close")
                 : DialogWindow.Ask(null, _theme, "Your notes file is damaged", $"The newest good backup is from {File.GetLastWriteTime(backup):f}. {kept}", "Restore backup", fresh, "Close");
-            if (choice < 0 || choice == (backup is null ? 1 : 2)) return false;
+            if (choice < 0 || choice == (backup is null ? 1 : 2)) return null;
             _backups.ReplaceDamaged(choice == 0 ? backup : null);
-            return true;
+            return store.LoadNotes();
         }
 
-        static bool IsUsable(string file) { try { NotesDatabase.Validate(file); return true; } catch (Exception e) when (e is DatabaseCorruptException or DatabaseTooNewException or SqliteException or IOException) { return false; } }
+        // shortcut: LoadNotes reads the current format only; once a second migration ships, a backup in the older format must be upgraded in a copy first.
+        static bool IsUsable(string file) { try { NotesDatabase.Validate(file); new SqliteNoteStore(new NotesDatabase(file)).LoadNotes(); return true; } catch (Exception e) when (e is DatabaseCorruptException or DatabaseTooNewException or SqliteException or IOException) { return false; } }
     }
 
     // ---- Tray, shortcut and system messages ----
@@ -242,9 +273,9 @@ public partial class App : Application
     /// <summary>Swaps in a backup, then starts again so that nothing in memory still belongs to the old data.</summary>
     private bool Restore(string file)
     {
-        if (!_workspace!.SaveAll().GetAwaiter().GetResult()) { DialogWindow.Ask(null, _theme, "Nothing was restored", "Your current notes could not be saved first. Try again in a moment.", "OK"); return false; }
-        if (!_workspace.TryFile(null, "The backup could not be restored. Your current notes are unchanged.", () => _backups.Restore(file))) return false;
-        _exiting = true;
+        _exiting = true; // before saving: a daily backup now could remove the very backup that was chosen
+        if (!_workspace!.SaveAll().GetAwaiter().GetResult()) { _exiting = false; DialogWindow.Ask(null, _theme, "Nothing was restored", "Your current notes could not be saved first. Try again in a moment.", "OK"); return false; }
+        if (!_workspace.TryFile(null, "The backup could not be restored. Your current notes are unchanged.", () => { lock (_backups) _backups.Restore(file); })) { _exiting = false; return false; }
         var args = Environment.GetCommandLineArgs().Skip(1).Where(a => a != StartupRegistration.Argument).ToList();
         ReleaseSystemResources(discard: true);
         Process.Start(new ProcessStartInfo(Environment.ProcessPath!, args) { UseShellExecute = false })?.Dispose();
@@ -254,10 +285,10 @@ public partial class App : Application
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        // Windows is signing out. There is no time for questions, so just write everything now.
+        // Windows is signing out. There is no time for questions or a daily backup, so just write everything now.
+        _exiting = true;
         _workspace?.SaveAll().Wait(TimeSpan.FromSeconds(4));
         // Windows closes the windows next. Closing them here first records them as still open, so they return at the next sign-in.
-        _exiting = true;
         _workspace?.CloseAllWindows();
         base.OnSessionEnding(e);
     }

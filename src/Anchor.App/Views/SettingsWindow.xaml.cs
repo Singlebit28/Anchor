@@ -145,7 +145,7 @@ public partial class SettingsWindow : Window
     {
         var dialog = new OpenFileDialog { InitialDirectory = _paths.Backups, Filter = $"Anchor backup|*{BackupService.Extension};*.sticklybackup|All files|*.*" };
         if (dialog.ShowDialog(this) != true) return;
-        if (!_workspace.TryFile(this, "This backup cannot be used.", () => NotesDatabase.Validate(dialog.FileName))) return;
+        if (!_workspace.TryFile(this, "This backup cannot be used.", () => NotesDatabase.ValidateForRestore(dialog.FileName))) return;
         if (!DialogWindow.Confirm(this, _workspace.Theme, "Replace all current notes with this backup?", "Your current notes are backed up first, so you can go back. Anchor then restarts.", "Restore")) return;
         _workspace.RestoreRequested?.Invoke(dialog.FileName);
     }

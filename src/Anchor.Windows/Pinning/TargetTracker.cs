@@ -34,6 +34,7 @@ internal sealed class TargetTracker : IDisposable
             _process.EnableRaisingEvents = true;
             _process.Exited += (_, _) => ui.Post(_ => ReportLost(), null); // raised on a pool thread
             _hooks.Add(new WinEventHook(WinEventHook.MinimizeStart, WinEventHook.MinimizeEnd, _pid, _tid, OnEvent));
+            _hooks.Add(new WinEventHook(WinEventHook.MoveSizeEnd, WinEventHook.MoveSizeEnd, _pid, _tid, OnEvent)); // a drag ends by raising the window, after its last move
             _hooks.Add(new WinEventHook(WinEventHook.Destroy, WinEventHook.Hide, _pid, _tid, OnEvent));
             _hooks.Add(new WinEventHook(WinEventHook.LocationChange, WinEventHook.LocationChange, _pid, _tid, OnEvent));
             _hooks.Add(new WinEventHook(WinEventHook.Cloaked, WinEventHook.Uncloaked, _pid, _tid, OnEvent));

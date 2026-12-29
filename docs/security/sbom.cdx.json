@@ -1,0 +1,191 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "Anchor",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "framework",
+      "name": "Microsoft.NETCore.App.Runtime.win-x64",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.16",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.16",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "CommunityToolkit.Mvvm",
+      "version": "8.4.2",
+      "purl": "pkg:nuget/CommunityToolkit.Mvvm@8.4.2",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "59a742cc611cd94fb77b6d1abd12e7838a8db6de33a0e196add5084aa256ac77b7fc54a7ad88ee33949be3241bd3d2e19015ebac8e19b7774b2a044c6c8b6cae"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Data.Sqlite",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.Data.Sqlite@10.0.16",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f7c6b3b2d532f10576c7bb2efaf63a7d3462103067cb590177ebfe4f35db234808b7b3df4c7a12161fe3acf28ab160aa59234d9bdd5dd0bc4ae40e6051c2d699"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Data.Sqlite.Core",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.16",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bab42d380f03c1f99c8135d65b25f39ef935524564603cfc8addc04ffe86e846790911230673d41675f4393078dea55e2d161abb99ecd42672e71b22f55039cf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLitePCLRaw.bundle_e_sqlite3",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@2.1.14",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "63a2bb9beece0c5986c000bf029258ddcebc46ae163e0a088f818e71e6a0693a30e6d2f3689c03f629ef496cd4f1b48c4dc28e475d356b565a5342d0e52a17fd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLitePCLRaw.core",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.core@2.1.14",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2eac8f99cdfcb139d91a2bdab6b27dd7c0e19e8851e12520f88fbda6cfa762b877542d6c45a923a5b25f8912c746cb514fb3bd97e04e3ffcec7abf2fc3ea8f3f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLitePCLRaw.lib.e_sqlite3",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.lib.e_sqlite3@2.1.14",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "877d9fefc521306cebde5da43bcb75faaa7b22da9f6e6c801532e3047a8bd77fe435e28e47a2ba1613907bf80ece51e751214060d52ddc9a153c0123151201f6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLitePCLRaw.provider.e_sqlite3",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@2.1.14",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e7796b1d32a8cf98c29b05238a2603fe6654af7e1708093e09dd93e5f06b086b3bcc8f79e9c052a2e5a85f9a303baed0038e58973b1629250913f0237398756d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLite",
+      "version": "3.54.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public domain"
+          }
+        }
+      ]
+    }
+  ]
+}

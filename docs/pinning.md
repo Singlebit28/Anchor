@@ -42,6 +42,7 @@ The lift and drop were tested against a stand-in window. **The real Win+D is not
 
 ## Findings that shape the code
 - Maximizing raises a target **without** a foreground event, so re-seating must also happen on location changes.
+- When a drag ends, Windows raises the dragged window once more, after its last location change. `EVENT_SYSTEM_MOVESIZEEND` is the only announcement, so notes are re-seated on it too.
 - A maximized window's rectangle overhangs the screen (`-9,-9`); use `DWMWA_EXTENDED_FRAME_BOUNDS` for the visible frame.
 - WPF removes `WS_EX_LAYERED`. A `WM_STYLECHANGING` hook that puts it back gives uniform transparency. Pixel-checked: 200/255 white over red read `C8C8FF`. `AllowsTransparency` is not used: in one indicative run it took more private memory (157 vs 121 MB for five 700×700 windows).
 - In normal use, `HWND_BOTTOM` placed a note just above the shell (one build, one session). Show Desktop deliberately breaks this order; see above.

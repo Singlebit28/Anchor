@@ -28,7 +28,7 @@ Formatting is stored as `start,length,style` triples rather than markup. Bad val
 A **transaction** is a group of changes that happens completely or not at all. Every save is one. If the PC loses power halfway, SQLite rolls back to the last complete save. The file uses write-ahead logging (`-wal` beside the database): changes go to the log first and are merged later, which keeps saving quick and safe.
 
 ## Schema versions
-`PRAGMA user_version` holds the version. `NotesDatabase.Migrations` lists the upgrades in order; each runs in a transaction, after an automatic safety backup. A file from a *newer* Anchor is refused and left untouched. `PRAGMA application_id` marks the file as Anchor's, so an unrelated database cannot be restored by accident.
+`PRAGMA user_version` holds the version. `NotesDatabase.Migrations` lists the upgrades in order; each runs in a transaction, after an automatic safety backup. A file from a *newer* Anchor is refused and left untouched. `PRAGMA application_id` marks the file as Anchor's, so an unrelated database cannot be restored by accident. A backup chosen in Settings is restored only if its tables are exactly the ones Anchor makes, and a notes file with triggers, views or virtual tables is refused: such rules could silently change what is saved.
 
 ## Notes from Stickly
 Anchor was called Stickly until 2026-12-23. When `anchor.db` does not exist and `stickly.db` does, the first start brings the notes over (`LegacyData`, called from `App.BringOldNotes`):
@@ -44,11 +44,14 @@ The schema and `application_id` did not change, and Settings can restore `.stick
 
 ## Backup and restore
 - Backups use SQLite's online backup, never a plain file copy, because the newest changes may still be in the `-wal` file. Each backup is checked before it gets its final name.
-- One automatic backup a day, last seven kept. Manual and safety backups are never removed.
+- One automatic backup a day, at the start or after the first save of a new day, last seven kept. Manual and safety backups are never removed.
+- No daily backup runs during a restore or while Anchor stops. Copies left by a backup that was cut off are removed after a day.
 - Restore checks the file, backs up the current notes, copies the backup in, then restarts Anchor. If the restored notes cannot be read, the notes from before are put back.
 
 ## A damaged file
-It is detected on start by an integrity check. Anchor asks before doing anything. The damaged file is renamed (`anchor.db.damaged-<time>`), never deleted.
+It is detected on start by an integrity check and by reading every note. Anchor offers the newest backup that it can read, and asks before doing anything. The damaged file is renamed (`anchor.db.damaged-<time>`), never deleted.
 
 ## Not encrypted
-The file is protected only by your Windows account. Anyone who can open that account, or read the disk, can read the notes. SQLite does not wipe the space of deleted rows, so traces of deleted text can stay in the file until that space is used again.
+The file is protected only by your Windows account. Anyone who can open that account, or read the disk, can read the notes. Deleted text is overwritten in the file (`PRAGMA secure_delete`), which costs no measurable time. That does not reach backups, space freed by versions up to 1.0.1, or copies kept by Windows or the drive.
+
+Encryption was considered and left out: see [security/SECURITY_AUDIT.md](security/SECURITY_AUDIT.md), B-12.

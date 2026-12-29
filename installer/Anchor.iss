@@ -1,6 +1,6 @@
 ; Per-user installer. Built by scripts\package.ps1, which passes AppVersion.
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.0.2"
 #endif
 
 [Setup]
@@ -59,10 +59,6 @@ Source: "..\assets\Third-Party-Licences.txt"; DestDir: "{app}"; Flags: ignorever
 Name: "{autoprograms}\Anchor"; Filename: "{app}\Anchor.exe"
 Name: "{autodesktop}\Anchor"; Filename: "{app}\Anchor.exe"; Tasks: desktopicon
 
-[Registry]
-; Anchor itself writes this value when "Open at sign-in" is turned on. Uninstalling removes it.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Anchor"; ValueType: none; Flags: uninsdeletevalue dontcreatekey
-
 [Run]
 Filename: "{app}\Anchor.exe"; Description: "{cm:LaunchProgram,Anchor}"; Flags: nowait postinstall skipifsilent
 
@@ -103,19 +99,36 @@ begin
       Result := MsgBox('Anchor is running. Right-click its icon near the clock and choose Exit, then press OK.', mbInformation, MB_OKCANCEL) = IDOK;
 end;
 
+function Holds(Pattern: String): Boolean;
+var
+  Found: TFindRec;
+begin
+  Result := FindFirst(Pattern, Found);
+  if Result then FindClose(Found);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Data, OldData: String;
-  HasOld: Boolean;
+  Data, OldData, Command: String;
+  HasData, HasOld: Boolean;
 begin
+  { Anchor itself writes this when "Open at sign-in" is turned on. An entry that starts another program is left alone. }
+  if (CurUninstallStep = usUninstall) and RegQueryStringValue(HKCU, RunKey, 'Anchor', Command)
+    and (Pos(Lowercase(ExpandConstant('{app}\Anchor.exe')), Lowercase(Command)) > 0) then
+  begin
+    RegDeleteValue(HKCU, RunKey, 'Anchor');
+    RegDeleteValue(HKCU, ApprovedKey, 'Anchor');
+  end;
+
   Data := ExpandConstant('{localappdata}\Anchor');
   OldData := ExpandConstant('{localappdata}\Stickly'); { the originals that Anchor copied on its first start }
-  HasOld := FileExists(OldData + '\stickly.db'); { otherwise the folder belongs to another program }
+  HasData := Holds(Data + '\anchor.db*') or Holds(Data + '\backups\*.anchorbackup'); { otherwise the folder belongs to another program }
+  HasOld := FileExists(OldData + '\stickly.db');
   { Notes are kept unless the user chooses otherwise. "No" is the default, and a silent uninstall never asks. }
-  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) and (DirExists(Data) or HasOld) then
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) and (HasData or HasOld) then
     if MsgBox('Your notes are still on this PC, so you can reinstall Anchor later.' + #13#10#13#10 + 'Do you also want to delete all notes, settings and automatic backups, including those from Stickly? This cannot be undone.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
     begin
-      DelTree(Data, True, True, True);
+      if HasData then DelTree(Data, True, True, True);
       if HasOld then DelTree(OldData, True, True, True);
     end;
 end;

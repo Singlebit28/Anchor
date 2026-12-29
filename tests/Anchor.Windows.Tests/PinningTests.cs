@@ -32,6 +32,29 @@ public class PinningTests
         Assert.True(await Ui.Until(() => one.Position == (o.L + dx, o.T + dy) && two.Position == (t.L + dx, t.T + dy)), $"{one.Position} {two.Position}");
     });
 
+    /// <summary>When a drag ends, Windows raises the dragged window once more, after its last move.</summary>
+    [Fact]
+    public Task Notes_stay_in_front_when_a_drag_of_their_target_ends() => Ui.Run(async () =>
+    {
+        using var service = new PinningService();
+        using var a = new Peer("A"); await a.Ready;
+        using var one = new TestNote(service, 220, 200); using var two = new TestNote(service, 300, 260);
+        Assert.True(one.State.Change(PinMode.Window, a.Handle).Ok);
+        Assert.True(two.State.Change(PinMode.Window, a.Handle).Ok);
+        await Win.EarnFocusRights(); await a.Front();
+        Assert.True(await Ui.Until(() => Win.Z(one.Handle) < Win.Z(a.Handle) && Win.Z(two.Handle) < Win.Z(a.Handle)));
+        await Task.Delay(700); // the checks that follow a foreground change are over, so they cannot hide the fault
+        foreach (var by in new[] { 40, -40, 40 })
+        {
+            var (x, y) = Corner(a.Handle);
+            await Win.Drag(a.Handle, (x + 200, y + 15), (x + 200 + by, y + 15 + by));
+            Assert.True(await Ui.Until(() => Corner(a.Handle) != (x, y)), "the window did not move");
+            await Task.Delay(300);
+            Assert.True(Win.Z(one.Handle) < Win.Z(a.Handle) && Win.Z(two.Handle) < Win.Z(a.Handle), $"drag by {by}: notes {Win.Z(one.Handle)} {Win.Z(two.Handle)}, window {Win.Z(a.Handle)}");
+            Assert.Equal(a.Handle, Win.GetForegroundWindow());
+        }
+    });
+
     [Fact]
     public Task Notes_yield_to_other_apps_and_clicking_one_brings_its_target_along() => Ui.Run(async () =>
     {

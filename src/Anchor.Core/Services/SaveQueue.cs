@@ -61,12 +61,13 @@ public sealed class SaveQueue : IAsyncDisposable
     private async Task<bool> RunAsync(IReadOnlyCollection<Guid>? delete)
     {
         await _writer.WaitAsync().ConfigureAwait(false);
-        Note[] batch = [];
+        Note[] batch = [], dropped = [];
         try
         {
             lock (_gate)
             {
-                foreach (var id in delete ?? []) _pending.Remove(id);
+                dropped = [.. _pending.Values.Where(n => delete?.Contains(n.Id) == true)];
+                foreach (var n in dropped) _pending.Remove(n.Id);
                 batch = [.. _pending.Values];
                 _pending.Clear();
                 _firstEdit = null;
@@ -81,7 +82,7 @@ public sealed class SaveQueue : IAsyncDisposable
         {
             lock (_gate)
             {
-                foreach (var note in batch) _pending.TryAdd(note.Id, note); // a newer edit wins
+                foreach (var note in batch.Concat(dropped)) _pending.TryAdd(note.Id, note); // a newer edit wins
                 if (!_disposed && _pending.Count > 0) _timer.Change(RetryDelay, Timeout.InfiniteTimeSpan);
             }
             StateChanged?.Invoke(SaveState.Failed, error);

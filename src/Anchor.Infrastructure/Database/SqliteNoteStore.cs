@@ -12,8 +12,19 @@ public sealed class SqliteNoteStore(NotesDatabase database) : INoteStore
 {
     // Documents are immutable, so an unchanged reference means the text is already stored and can be skipped.
     private readonly Dictionary<Guid, NoteDocument> _stored = [];
+    private static readonly JsonSerializerOptions StrictNulls = new() { RespectNullableAnnotations = true };
 
     public IReadOnlyList<Note> LoadNotes()
+    {
+        try { return ReadNotes(); }
+        catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException or InvalidOperationException or ArgumentException
+            or SqliteException { SqliteErrorCode: 1 or 11 or 26 }) // a missing table or column, or damage found while reading; "busy" is not damage
+        {
+            throw new DatabaseCorruptException("A note in this file cannot be read.", e);
+        }
+    }
+
+    private List<Note> ReadNotes()
     {
         using var c = database.Open();
         var blocks = new Dictionary<Guid, List<DocumentBlock>>();
@@ -108,6 +119,8 @@ public sealed class SqliteNoteStore(NotesDatabase database) : INoteStore
         foreach (var id in ids) Run(t, "DELETE FROM Notes WHERE Id = $id", ("$id", Key(id)));
         t.Commit();
         foreach (var id in ids) _stored.Remove(id);
+        try { using var k = c.CreateCommand(); k.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);"; k.ExecuteNonQuery(); } // the deleted text is also in the -wal file
+        catch (SqliteException) { } // the notes are deleted; the file is merged later
     }
 
     public AppSettings LoadSettings()
@@ -115,7 +128,15 @@ public sealed class SqliteNoteStore(NotesDatabase database) : INoteStore
         using var c = database.Open();
         string? json = null;
         Read(c, "SELECT Value FROM AppSettings WHERE Key = 'settings'", r => json = r.GetString(0));
-        try { return json is null ? new() : JsonSerializer.Deserialize<AppSettings>(json) ?? new(); }
+        try
+        {
+            var s = json is null ? new() : JsonSerializer.Deserialize<AppSettings>(json, StrictNulls) ?? new();
+            return s with
+            {
+                DefaultKind = Known(s.DefaultKind), SecondLaunch = Known(s.SecondLaunch), Theme = Known(s.Theme), Motion = Known(s.Motion), DefaultPinMode = Known(s.DefaultPinMode),
+                TargetClosed = Known(s.TargetClosed), DefaultAppearance = s.DefaultAppearance with { Color = Known(s.DefaultAppearance.Color) },
+            };
+        }
         catch (JsonException) { return new(); } // unreadable preferences fall back to defaults; notes are unaffected
     }
 
@@ -141,7 +162,8 @@ public sealed class SqliteNoteStore(NotesDatabase database) : INoteStore
         }
     }
 
-    private static T ToEnum<T>(int value) where T : struct, Enum => Enum.IsDefined((T)(object)value) ? (T)(object)value : default;
+    private static T ToEnum<T>(int value) where T : struct, Enum => Known((T)(object)value);
+    private static T Known<T>(T value) where T : struct, Enum => Enum.IsDefined(value) ? value : default;
     private static string Key(Guid id) => id.ToString("N");
     private static string Time(DateTimeOffset t) => t.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
     private static DateTimeOffset Time(string s) => DateTimeOffset.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);

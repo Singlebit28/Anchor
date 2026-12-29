@@ -61,7 +61,7 @@ Each paragraph in the rich text box carries its block's ID in `Tag`. Reading the
 - **Crossing back:** anything from another thread returns through `Dispatcher.BeginInvoke`.
 
 ## Start and stop
-**Start:** find the data folder → check it is writable → single-instance check → open and check the database → theme → tray and shortcut → reopen notes → daily backup in the background.
+**Start:** find the data folder → check it is writable → single-instance check → open and check the database → theme → tray and shortcut → reopen notes → daily backup in the background, and again after the first save of each new day.
 
 **Stop:** save everything → close windows (notes stay marked as open) → release hooks, shortcut, tray → close the database. When Windows signs out there is no time for questions, so the same steps run without any.
 

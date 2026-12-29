@@ -162,6 +162,64 @@ public sealed class ProcessTests : IDisposable
     }
 
     [Fact]
+    public async Task Notes_that_cannot_be_read_offer_the_newest_readable_backup()
+    {
+        var p = Start();
+        await SetTitle(p, "precious");
+        Assert.True(await Ui.Until(() => Stored().Any(n => n.Title == "precious"), 3000));
+        p.Kill();
+        await p.WaitForExitAsync();
+        var (file, backups) = (Path.Combine(Data, "anchor.db"), Path.Combine(Data, "backups"));
+        var good = Path.Combine(backups, "good" + BackupService.Extension);
+        new BackupService(new NotesDatabase(file), backups).Create(good);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        var bad = Path.Combine(backups, "newer" + BackupService.Extension);
+        File.Copy(good, bad);
+        foreach (var f in new[] { file, bad })
+        {
+            using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={f};Pooling=False"); c.Open();
+            using var k = c.CreateCommand(); k.CommandText = "UPDATE Notes SET CreatedUtc = 'not a time'"; k.ExecuteNonQuery();
+        }
+        foreach (var f in Directory.GetFiles(backups)) File.SetLastWriteTimeUtc(f, DateTime.UtcNow.AddDays(-2));
+        File.SetLastWriteTimeUtc(good, DateTime.UtcNow.AddDays(-1));
+        File.SetLastWriteTimeUtc(bad, DateTime.UtcNow);
+
+        p = Start();
+        await Find(p, "Your notes file is damaged");
+        await Invoke(p, "Restore backup");
+        Assert.Equal("precious", ((ValuePattern)(await Find(p, "Note title")).GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
+        Assert.Single(Directory.GetFiles(Data, "anchor.db.damaged-*"));
+    }
+
+    [Fact]
+    public async Task The_daily_backup_is_also_made_while_Anchor_stays_open()
+    {
+        var p = Start();
+        await Find(p, "Note title");
+        var backups = Path.Combine(Data, "backups");
+        string[] Auto() => Directory.Exists(backups) ? Directory.GetFiles(backups, "auto-*" + BackupService.Extension) : [];
+        Assert.True(await Ui.Until(() => Auto().Length == 1, 5000));
+        File.Delete(Auto()[0]); // as if a new day had begun
+        await SetTitle(p, "next day");
+        Assert.True(await Ui.Until(() => Auto().Length == 1, 5000), "no backup after midnight");
+    }
+
+    [Fact]
+    public async Task A_copy_that_Windows_keeps_apart_is_explained()
+    {
+        // As left by an Anchor that runs as administrator: the lock exists, but this account may not open it.
+        var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Data.ToUpperInvariant())))[..16];
+        var access = new MutexSecurity();
+        access.AddAccessRule(new MutexAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), MutexRights.FullControl, AccessControlType.Allow));
+        using var held = MutexAcl.Create(false, $@"Local\Stickly-{id}", out _, access);
+        var p = Start();
+        await Find(p, "Anchor is already running");
+        await Invoke(p, "Close");
+        Assert.True(p.WaitForExit(5000));
+        Assert.False(File.Exists(Path.Combine(Data, "anchor.db")));
+    }
+
+    [Fact]
     public async Task Portable_copy_keeps_to_its_own_folder_and_explains_a_read_only_one()
     {
         var app = CopyProgram("Portable Anchor");
@@ -228,9 +286,18 @@ public sealed class ProcessTests : IDisposable
         var p = Start();
         await SetTitle(p, "old");
         Assert.True(await Ui.Until(() => Stored().Any(n => n.Title == "old"), 3000));
-        var backup = Path.Combine(_folder, "mine" + BackupService.Extension);
-        new BackupService(new NotesDatabase(Path.Combine(Data, "anchor.db")), _folder).Create(backup);
+        // The oldest of seven automatic backups: one more would push it out, so the daily backup must not run during a restore.
+        var folder = Path.Combine(Data, "backups");
+        var today = Path.Combine(folder, $"auto-{DateTime.Now:yyyy-MM-dd}{BackupService.Extension}");
+        Assert.True(await Ui.Until(() => File.Exists(today), 5000));
+        string Auto(int day) => Path.Combine(folder, $"auto-2020-01-0{day}{BackupService.Extension}");
+        var backup = Auto(1);
+        new BackupService(new NotesDatabase(Path.Combine(Data, "anchor.db")), folder).Create(backup);
+        for (var day = 2; day <= 7; day++) File.Copy(backup, Auto(day));
         await SetTitle(p, "new");
+        Assert.True(await Ui.Until(() => Stored().Any(n => n.Title == "new"), 3000));
+        await Task.Delay(500);
+        File.Delete(today); // as if a new day had begun
         Win.PostMessageW(MessageWindow(p), 0x8001, 0, 0x7B);
         await Invoke(p, "Settings");
         ((SelectionItemPattern)(await Find(p, "Data", ControlType.TabItem)).GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
@@ -245,7 +312,7 @@ public sealed class ProcessTests : IDisposable
         _started.Add(again!);
         Assert.Equal("old", ((ValuePattern)(await Find(again!, "Note title")).GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
         Assert.Equal("old", Assert.Single(Stored()).Title);
-        var safety = Assert.Single(Directory.GetFiles(Path.Combine(Data, "backups"), "before-restore-*"));
+        var safety = Assert.Single(Directory.GetFiles(folder, "before-restore-*"));
         Assert.Equal("new", Assert.Single(new SqliteNoteStore(new NotesDatabase(safety)).LoadNotes()).Title);
     }
 

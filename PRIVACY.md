@@ -2,7 +2,7 @@
 
 Anchor has no account, no advertising, no analytics and no network code. It never sends your notes, or anything about you or how you use it, to anyone. It works without an internet connection.
 
-This describes version 1.0.1.
+This describes version 1.0.2. In 1.0.1 and older, the daily backup is made only when Anchor starts, deleted text is not overwritten, and uninstalling with **Yes** deletes `%LocalAppData%\Anchor` without checking what is in it.
 
 ## What is stored, and where
 
@@ -27,6 +27,8 @@ The notes file, backups and exports are not encrypted. Anyone who can use your W
 ## Other windows
 To keep a note attached to a window, Anchor asks Windows where that window is and when it moves, is minimized, closes or comes to the front. It brings that window forward with the note when you ask for the note, and opens it again if it was minimized. When you open the list of windows to pin to, it reads the titles, program names and icons of your open windows to show them, and then forgets them. It does not read what is inside other windows, take screenshots or load code into other programs.
 
+Notes are ordinary windows. Screenshots, screen recordings and screen sharing show them, and other programs under your account can read a note's window title, which is the note's title or its first line. Hide or close notes before you share your screen.
+
 ## Keyboard and clipboard
 - The new-note shortcut (Ctrl+Alt+N, which you can change or turn off) is registered with Windows. Windows tells Anchor only when that combination is pressed. Anchor does not see what you type in other programs.
 - Anchor reads the clipboard only when you paste into a note, and writes to it only when you copy or cut.
@@ -36,8 +38,8 @@ Anchor keeps running behind its icon near the clock until you choose **Exit**; a
 
 ## Deleting your data
 - **Move to Trash** keeps the note until you delete it permanently.
-- **A permanently deleted note can still be found** in earlier backups, in a kept damaged file and in the old Stickly folder, and traces of its text can stay inside `anchor.db` until SQLite reuses that space.
-- Uninstalling keeps your notes unless you answer **Yes** when asked. That deletes the whole `%LocalAppData%\Anchor` folder, and also `%LocalAppData%\Stickly` if Stickly's notes file is in it, but not exports or backups you saved elsewhere.
+- **A permanently deleted note can still be found** in backups, in a kept damaged file and in the old Stickly folder. Inside `anchor.db` its text is overwritten when it is deleted, but Windows and the drive may keep older copies of the file's contents, so do not count on it being unrecoverable. Version 1.0.1 and older did not overwrite it: what they deleted can stay in the file, and in backups made from it, until SQLite reuses that space.
+- Uninstalling keeps your notes unless you answer **Yes** when asked. That deletes the whole `%LocalAppData%\Anchor` folder if Anchor's notes or backups are in it, and also `%LocalAppData%\Stickly` if Stickly's notes file is in it, but not exports or backups you saved elsewhere.
 - For the portable version, delete its folder.
 
 ## What Windows itself may do

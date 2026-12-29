@@ -31,6 +31,33 @@ Same test counts before and after, plus 5 new tests. The real-app and measuremen
 | Setup shows the whole terms of use and keeps Next off until they are accepted; install with a desktop shortcut and uninstall through the windows | Passed with a stand-in program, stand-in names and another AppId |
 | Real Anchor setup over a real, running Stickly, and the first start on `%LocalAppData%\Stickly` | Requires Manual Verification (MV-7) |
 
+### Note behind its window after a drag (2026-12-24, after 1.0.1)
+
+| Check | Result |
+|---|---|
+| `Notes_stay_in_front_when_a_drag_of_their_target_ends` (real mouse, two notes, three drags) without the fix | Failed 4 of 4, on the first drag |
+| The same test with the fix | Passed 4 of 4 alone, and in the full run |
+| Debug build, note pinned to a Microsoft Edge window, four drags, checked for 2 s after each | Passed |
+| All tests, Debug: unit 49, integration 19, Windows 53 (17 opt-in checks skipped) | Passed |
+| Published program with the fix, 2026-12-29 | Passed, in a release build made for the audit; the files in `release\` have not been rebuilt |
+
+One early run, before the fix, stopped with "the window did not move" instead. It did not happen again in the 9 runs after it; cause not known.
+
+### Second security audit (2026-12-29, after 1.0.1)
+Results for every requested scenario: [security/REGRESSION_TEST_REPORT.md](security/REGRESSION_TEST_REPORT.md). Before and after: [security/PERFORMANCE_AUDIT.md](security/PERFORMANCE_AUDIT.md).
+
+| Check | Result |
+|---|---|
+| Unit 50, integration 31 | Passed |
+| Changed uninstaller with stand-in names, three cases | Passed |
+| Running program, 12 samples: no connection or open port | Passed |
+| Release files 1.0.2 of 2026-12-29: unit 50, integration 31; the ZIP holds exactly the built program; Defender found nothing | Passed |
+| Window tests with the program from the finished 1.0.2 ZIP, with real apps and feature checks | 75 of 76 passed. `The_mouse_moves_resizes_and_reorders_and_a_lock_stops_the_first_two` stopped because another window lay in front; it then passed 5 of 5 times alone and with its group of 24. Feature checks: 123 passed, 1 failed, the known one about notes that stay in memory |
+| Setup 1.0.2 over an installed 1.0.1, 2026-12-29, run by the user | Passed: the installed files are identical to the build, there is one entry in Installed apps, both shortcuts point to it, all 13 notes loaded and the log has no errors |
+| Restoring one of the user's own backups in the portable 1.0.2 | Passed, reported by the user |
+| Setup 1.0.2: first install on a PC without Anchor, uninstall | Untested |
+| Anchor really started as administrator while a second copy starts | Requires Manual Verification |
+
 ### Checklist layout (2026-12-23)
 Checkboxes were too large, too low and too far from the text: the row template's `TaskCheck` style never applied, because `ToggleBox` sets its own style in code, which wins inside a template.
 
@@ -171,4 +198,4 @@ Turn on launch at startup and restart Windows. **Expected:** open notes return i
 Settings → Accessibility → Contrast themes → pick one → Apply. Look at a note, a checklist, the notes list and Settings. **Expected:** everything readable in the theme's colours. **Observed:** not run yet.
 
 ### MV-7 From Stickly to Anchor
-With Stickly installed and running, run `Anchor-Setup-1.0.1.exe` and let it start Anchor. **Expected:** Stickly closes; all notes, places and settings are there; one Start menu entry, one desktop shortcut if there was one, one uninstall entry; `%LocalAppData%\Stickly` is still there. **Observed:** not run yet.
+With Stickly installed and running, run `Anchor-Setup-1.0.2.exe` and let it start Anchor. **Expected:** Stickly closes; all notes, places and settings are there; one Start menu entry, one desktop shortcut if there was one, one uninstall entry; `%LocalAppData%\Stickly` is still there. **Observed:** not run yet.

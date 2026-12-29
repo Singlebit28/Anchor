@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
 namespace Anchor.Infrastructure.Database;
@@ -69,7 +70,12 @@ public sealed class NotesDatabase(string path)
     private static SqliteConnection Open(string path, SqliteOpenMode mode, bool pooling = true)
     {
         var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = mode, ForeignKeys = true, Pooling = pooling, DefaultTimeout = 5 }.ToString());
-        try { c.Open(); } catch { c.Dispose(); throw; }
+        try
+        {
+            c.Open();
+            Execute(c, "PRAGMA secure_delete = ON;"); // overwrite deleted text instead of only marking its space as free
+        }
+        catch { c.Dispose(); throw; }
         return c;
     }
 
@@ -116,6 +122,29 @@ public sealed class NotesDatabase(string path)
         catch (SqliteException e) when (IsCorruption(e)) { throw new DatabaseCorruptException("This file is damaged or is not an Anchor backup.", e); }
     }
 
+    /// <summary>
+    /// Also refuses a file whose tables are not exactly the ones Anchor makes. A table's own rules, such as
+    /// ON CONFLICT REPLACE, could otherwise silently drop lines that are saved later.
+    /// </summary>
+    public static void ValidateForRestore(string path)
+    {
+        Validate(path);
+        using var c = Open(path, SqliteOpenMode.ReadOnly, pooling: false);
+        using var own = Open(":memory:", SqliteOpenMode.ReadWriteCreate, pooling: false);
+        for (var v = 0; v < (long)Scalar(c, "PRAGMA user_version;")!; v++) Execute(own, Migrations[v]);
+        if (!Schema(c).SequenceEqual(Schema(own))) throw new DatabaseCorruptException("This file contains tables that Anchor did not make.");
+
+        static List<string> Schema(SqliteConnection c)
+        {
+            using var k = c.CreateCommand();
+            k.CommandText = "SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name;";
+            using var r = k.ExecuteReader();
+            var all = new List<string>();
+            while (r.Read()) all.Add(r.GetString(0) + ": " + Regex.Replace(r.GetString(1), @"\s+", " ")); // the layout depends on the build that made the file
+            return all;
+        }
+    }
+
     private static long CheckHealth(SqliteConnection c)
     {
         if (Scalar(c, "PRAGMA quick_check(1);") is not "ok") throw new DatabaseCorruptException("The notes database failed its integrity check.");
@@ -124,6 +153,8 @@ public sealed class NotesDatabase(string path)
         if (version == 0 && tables == 0) return 0; // created but never initialised, for example after a crash
         if ((long)Scalar(c, "PRAGMA application_id;")! != ApplicationId) throw new DatabaseCorruptException("This file is not an Anchor database.");
         if (version > SchemaVersion) throw new DatabaseTooNewException(version);
+        // Anchor only makes tables and indexes. A trigger or view in a file from elsewhere could silently change what is saved.
+        if ((long)Scalar(c, "SELECT COUNT(*) FROM sqlite_master WHERE type NOT IN ('table', 'index') OR sql LIKE 'CREATE VIRTUAL%';")! > 0) throw new DatabaseCorruptException("This file contains parts that Anchor did not make.");
         using var fk = c.CreateCommand();
         fk.CommandText = "PRAGMA foreign_key_check;";
         using var r = fk.ExecuteReader();

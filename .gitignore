@@ -85,6 +85,9 @@ crash-reports/
 /release/*
 !/release/*.md
 
+# Raw screen recordings, named by the recorder. They can show more than the finished video.
+/marketing/**/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.mp4
+
 # Temporary files
 *.tmp
 *.temp

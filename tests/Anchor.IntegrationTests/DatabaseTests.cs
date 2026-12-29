@@ -83,6 +83,17 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(new AppSettings(), Store().LoadSettings());
     }
 
+    [Theory]
+    [InlineData("""{"NewNoteHotkey":null}""")]
+    [InlineData("""{"DefaultAppearance":null}""")]
+    [InlineData("""{"DefaultKind":7,"SecondLaunch":7,"Theme":7,"Motion":7,"DefaultPinMode":7,"TargetClosed":7,"DefaultAppearance":{"Color":99}}""")]
+    public void Settings_with_impossible_values_fall_back(string json)
+    {
+        Store();
+        Sql(_db.Path, $"INSERT INTO AppSettings VALUES ('settings', '{json}')");
+        Assert.Equal(new AppSettings(), Store().LoadSettings());
+    }
+
     [Fact]
     public void Initializing_twice_is_harmless_and_newer_data_is_refused()
     {
@@ -157,6 +168,78 @@ public sealed class DatabaseTests : IDisposable
         AssertSame(n, Store().LoadNotes().Single());
     }
 
+    [Theory]
+    [InlineData("CREATE TRIGGER T AFTER INSERT ON Blocks BEGIN UPDATE Blocks SET Text = ''; END")] // would silently empty every later save
+    [InlineData("CREATE VIEW V AS SELECT * FROM Notes")]
+    [InlineData("CREATE VIRTUAL TABLE V USING fts5(x)")]
+    public void A_file_with_code_in_it_is_refused(string code)
+    {
+        var n = Rich();
+        Store().Save([n]);
+        var file = Path.Combine(_dir, "edited" + BackupService.Extension);
+        _backups.Create(file);
+        Sql(file, code);
+        Assert.Throws<DatabaseCorruptException>(() => _backups.Restore(file));
+        AssertSame(n, Store().LoadNotes().Single());
+        Sql(_db.Path, code);
+        Assert.Throws<DatabaseCorruptException>(() => _db.Initialize());
+    }
+
+    [Theory]
+    [InlineData("UPDATE Notes SET CreatedUtc = 'not a time'")]
+    [InlineData("UPDATE Blocks SET Id = 'x'")]
+    [InlineData("DROP TABLE NotePreferences")]
+    public void An_unreadable_row_is_reported_as_damage(string damage)
+    {
+        Store().Save([Rich() with { Document = new([DocumentBlock.New("one")]) }]);
+        Sql(_db.Path, damage);
+        Assert.Throws<DatabaseCorruptException>(() => Store().LoadNotes());
+    }
+
+    [Theory]
+    // Keeps only the last line of every note saved later, without an error.
+    [InlineData("DROP TABLE Blocks; CREATE TABLE Blocks (NoteId TEXT NOT NULL REFERENCES Notes(Id) ON DELETE CASCADE, Position INTEGER NOT NULL, Id TEXT NOT NULL, Text TEXT NOT NULL, Format TEXT NOT NULL DEFAULT '', Done INTEGER NOT NULL DEFAULT 0, Spacer INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (NoteId, Position), UNIQUE (NoteId) ON CONFLICT REPLACE) WITHOUT ROWID")]
+    // One missing space, and the table has no key any more.
+    [InlineData("PRAGMA writable_schema = ON; UPDATE sqlite_master SET sql = replace(sql, 'TEXT PRIMARY KEY', 'TEXTPRIMARY KEY') WHERE name = 'NotePreferences'")]
+    public void A_backup_whose_tables_have_other_rules_is_refused(string change)
+    {
+        var n = Rich();
+        Store().Save([n]);
+        var file = Path.Combine(_dir, "edited" + BackupService.Extension);
+        _backups.Create(file);
+        Sql(file, change);
+        Assert.Throws<DatabaseCorruptException>(() => _backups.Restore(file));
+        AssertSame(n, Store().LoadNotes().Single());
+    }
+
+    [Fact]
+    public void Permanently_deleted_text_is_wiped_from_the_file()
+    {
+        const string secret = "wipe-me-0451";
+        var store = Store();
+        var (n, other) = (Rich() with { Title = secret, Document = new([DocumentBlock.New(secret), DocumentBlock.New(new string('x', 20000) + secret)]) }, Rich());
+        store.Save([n, other]);
+        Sql(_db.Path, "PRAGMA wal_checkpoint(TRUNCATE)");
+        Assert.True(Holds());
+        store.DeletePermanently([n.Id]);
+        Assert.False(Holds()); // at once, while the database is still open
+        AssertSame(other, Store().LoadNotes().Single());
+
+        bool Holds() => Suffixes.Any(s =>
+        {
+            using var f = new FileStream(_db.Path + s, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var all = new MemoryStream();
+            f.CopyTo(all);
+            return all.ToArray().AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(secret)) >= 0;
+        });
+    }
+
+    private static void Sql(string path, string sql)
+    {
+        using var c = new SqliteConnection($"Data Source={path};Pooling=False"); c.Open();
+        using var k = c.CreateCommand(); k.CommandText = sql; k.ExecuteNonQuery();
+    }
+
     [Fact]
     public void Daily_backup_runs_once_and_prunes_only_automatic_files()
     {
@@ -164,10 +247,14 @@ public sealed class DatabaseTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_dir, "backups"));
         for (var d = 1; d <= 9; d++) File.WriteAllText(Path.Combine(_dir, "backups", $"auto-2020-01-0{d}{BackupService.Extension}"), "");
         var manual = _backups.CreateSafety("before-restore");
+        var (left, fresh) = (manual + ".1.tmp", manual + ".2.tmp"); // left by a backup that was cut off, and one still being written
+        File.WriteAllText(left, ""); File.WriteAllText(fresh, "");
+        File.SetLastWriteTimeUtc(left, DateTime.UtcNow.AddDays(-2));
         Assert.True(_backups.CreateDaily());
         Assert.False(_backups.CreateDaily());
         Assert.Equal(7, Directory.GetFiles(Path.Combine(_dir, "backups"), "auto-*").Length);
         Assert.True(File.Exists(manual));
+        Assert.Equal((false, true), (File.Exists(left), File.Exists(fresh)));
     }
 
     [Fact]

@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Documents;
-using System.Windows.Media;
 using Anchor.Core.Models;
 
 namespace Anchor.App.Controls;
@@ -147,7 +146,7 @@ public static class BlockText
                 // If the rich version lost characters, the plain text is the one to trust.
                 if (plain is null || Letters(string.Concat(blocks.Select(b => b.Text))) == Letters(plain)) return blocks;
             }
-            catch (Exception e) when (e is ArgumentException or System.Windows.Markup.XamlParseException or IOException or InvalidOperationException) { }
+            catch (Exception) { } // WPF's reader fails in many ways on broken rich text; the plain text below is always usable
         }
         return string.IsNullOrEmpty(plain) ? null : NoteDocument.FromText(plain).Blocks;
 
