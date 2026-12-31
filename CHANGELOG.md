@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.4 (not published)
+- A note pinned to a Chrome or Edge window stays in front when you click inside that window. It used to drop behind it.
+
 ## 1.0.3 (not published)
 - Prepared for the Microsoft Store as "Anchor Notes": start at sign-in uses Windows' startup task there, and notes are kept in the Store version's own folder. Its first start copies the notes of an installed Anchor, or of Stickly, and leaves the originals.
 - The privacy text and Settings say that uninstalling the Store version deletes its notes, and to back up first.

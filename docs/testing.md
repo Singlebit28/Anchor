@@ -43,6 +43,29 @@ Same test counts before and after, plus 5 new tests. The real-app and measuremen
 
 One early run, before the fix, stopped with "the window did not move" instead. It did not happen again in the 9 runs after it; cause not known.
 
+### Note behind its window after a click (2026-12-30, after 1.0.3)
+Reported by the user with Chrome. The window raised itself on a click without a foreground event. Cause and signal: docs/pinning.md, "Findings that shape the code".
+
+| Check | Result |
+|---|---|
+| `Notes_stay_in_front_when_their_target_raises_itself` (two notes, three raises) without the fix / with it | Failed / Passed |
+| Real app test, now with three real clicks inside the window: Chrome and Edge without the fix | Failed |
+| The same with the fix: Chrome, Edge, VS Code, File Explorer | Passed |
+| One-off probe, real clicks on page, title bar and toolbar in the same four apps: order right one second after each click | Passed; middle click in Chrome and Edge and right click in Edge Untested (a menu covered the spot) |
+| Full run, debug build: unit 50, integration 32, Windows 60 (17 opt-in tests skipped, the four real app tests among them; those were run separately) | Passed |
+| `Anchor.exe` from the finished files, a note pinned to Chrome through the menu and the window list, five real clicks in the page (one-off script) | 1.0.4: Passed 5 of 5. 1.0.3: note behind Chrome from the second click on |
+
+### Release files 1.0.4 (2026-12-30)
+
+| Check | Result |
+|---|---|
+| Release build: unit 50, integration 32, Windows 64 with the four real apps, 16 opt-in tests skipped | Passed |
+| Whole-program tests and all feature checks with `Anchor.exe` from the finished ZIP | Passed: 34 tests, 124 feature checks without a failure |
+| ZIP and Store package hold exactly the built program; checksums match; no debug files, notes or user folder path; Store identity and version 1.0.4.0 | Passed |
+| Microsoft Defender on setup, ZIP and Store package | Found nothing |
+| Running setup 1.0.4: first install, upgrade, uninstall | Untested: `test-installer.ps1` refuses on a PC with Anchor. Only the version number in `installer\Anchor.iss` changed since 1.0.3 |
+| Store package installed, and Microsoft's certification | Requires Manual Verification (MV-8) |
+
 ### Microsoft Store package (2026-12-29, version 1.0.3)
 
 | Check | Result |

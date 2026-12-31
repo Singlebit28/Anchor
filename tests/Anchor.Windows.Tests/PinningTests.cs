@@ -55,6 +55,25 @@ public class PinningTests
         }
     });
 
+    /// <summary>Chrome and Edge raise their window on every click, also when it is already the one in front.</summary>
+    [Fact]
+    public Task Notes_stay_in_front_when_their_target_raises_itself() => Ui.Run(async () =>
+    {
+        using var service = new PinningService();
+        using var a = new Peer("A"); await a.Ready;
+        using var one = new TestNote(service, 220, 200); using var two = new TestNote(service, 300, 260);
+        Assert.True(one.State.Change(PinMode.Window, a.Handle).Ok);
+        Assert.True(two.State.Change(PinMode.Window, a.Handle).Ok);
+        await Win.EarnFocusRights(); await a.Front();
+        await Task.Delay(700); // the checks that follow a foreground change are over, so they cannot hide the fault
+        for (var i = 0; i < 3; i++)
+        {
+            a.Do("raise"); await Task.Delay(300);
+            Assert.True(Win.Z(one.Handle) < Win.Z(a.Handle) && Win.Z(two.Handle) < Win.Z(a.Handle), $"notes {Win.Z(one.Handle)} {Win.Z(two.Handle)}, window {Win.Z(a.Handle)}");
+            Assert.Equal(a.Handle, Win.GetForegroundWindow());
+        }
+    });
+
     [Fact]
     public Task Notes_yield_to_other_apps_and_clicking_one_brings_its_target_along() => Ui.Run(async () =>
     {

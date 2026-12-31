@@ -35,7 +35,7 @@ internal sealed class TargetTracker : IDisposable
             _process.Exited += (_, _) => ui.Post(_ => ReportLost(), null); // raised on a pool thread
             _hooks.Add(new WinEventHook(WinEventHook.MinimizeStart, WinEventHook.MinimizeEnd, _pid, _tid, OnEvent));
             _hooks.Add(new WinEventHook(WinEventHook.MoveSizeEnd, WinEventHook.MoveSizeEnd, _pid, _tid, OnEvent)); // a drag ends by raising the window, after its last move
-            _hooks.Add(new WinEventHook(WinEventHook.Destroy, WinEventHook.Hide, _pid, _tid, OnEvent));
+            _hooks.Add(new WinEventHook(WinEventHook.Destroy, WinEventHook.Reorder, _pid, _tid, OnEvent));
             _hooks.Add(new WinEventHook(WinEventHook.LocationChange, WinEventHook.LocationChange, _pid, _tid, OnEvent));
             _hooks.Add(new WinEventHook(WinEventHook.Cloaked, WinEventHook.Uncloaked, _pid, _tid, OnEvent));
         }
@@ -49,7 +49,14 @@ internal sealed class TargetTracker : IDisposable
 
     private void OnEvent(uint ev, nint hwnd)
     {
-        if (_disposed || hwnd != Target) return;
+        if (_disposed) return;
+        if (ev == WinEventHook.Reorder)
+        {
+            // Chrome and others raise their window on every click, also when it is already in front. Only the order changed.
+            if (hwnd == GetDesktopWindow() && IsAlive) Seat();
+            return;
+        }
+        if (hwnd != Target) return;
         if (ev == WinEventHook.Destroy) { ReportLost(); return; }
         // The minimize event arrives before the window reports itself as minimized.
         Sync(ev == WinEventHook.MinimizeStart ? false : null);

@@ -35,6 +35,7 @@ internal static class NativeMethods
     [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(nint hwnd, StringBuilder text, int max);
     [DllImport("user32")] public static extern nint GetWindow(nint hwnd, uint command);
     [DllImport("user32")] public static extern nint GetForegroundWindow();
+    [DllImport("user32")] public static extern nint GetDesktopWindow();
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32")] public static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32", SetLastError = true)] public static extern nint SetWindowLongPtrW(nint hwnd, int index, nint value);

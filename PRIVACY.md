@@ -2,7 +2,7 @@
 
 Anchor has no account, no advertising, no analytics and no network code. It never sends your notes, or anything about you or how you use it, to anyone. It works without an internet connection.
 
-This describes version 1.0.3. In 1.0.1 and older, the daily backup is made only when Anchor starts, deleted text is not overwritten, and uninstalling with **Yes** deletes `%LocalAppData%\Anchor` without checking what is in it.
+This describes version 1.0.4. In 1.0.1 and older, the daily backup is made only when Anchor starts, deleted text is not overwritten, and uninstalling with **Yes** deletes `%LocalAppData%\Anchor` without checking what is in it.
 
 ## What is stored, and where
 

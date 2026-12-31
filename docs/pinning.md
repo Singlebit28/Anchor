@@ -13,7 +13,7 @@ Every note is an ordinary, independent top-level window. It is never made a chil
 | Mode | How |
 |---|---|
 | Desktop | Tool window, no minimize/maximize box, placed with `HWND_BOTTOM`. While pinned, `WM_WINDOWPOSCHANGING` adds `SWP_NOZORDER` to every change we did not make, so clicking to edit does not raise it. |
-| Window | Placed directly above its target with `SetWindowPos(note, GW_HWNDPREV(target), SWP_NOACTIVATE)`. Re-seated on target move/size and on any foreground change. Hidden on minimize, shown on restore. |
+| Window | Placed directly above its target with `SetWindowPos(note, GW_HWNDPREV(target), SWP_NOACTIVATE)`. Re-seated on target move/size, when the target changes its own place in the stack, and on any foreground change. Hidden on minimize, shown on restore. |
 | Always on top | `HWND_TOPMOST`. |
 | Floating | Normal window. |
 
@@ -42,7 +42,8 @@ The lift and drop were tested against a stand-in window. **The real Win+D is not
 
 ## Findings that shape the code
 - Maximizing raises a target **without** a foreground event, so re-seating must also happen on location changes.
-- When a drag ends, Windows raises the dragged window once more, after its last location change. `EVENT_SYSTEM_MOVESIZEEND` is the only announcement, so notes are re-seated on it too.
+- When a drag ends, Windows raises the dragged window once more, after its last location change. Notes are re-seated on `EVENT_SYSTEM_MOVESIZEEND` too.
+- Chrome and Edge raise their window on a click even when it is already in front, so there is **no** foreground event; File Explorer does it for its title bar and toolbar. Windows announces every such raise with `EVENT_OBJECT_REORDER` on the desktop window (object `OBJID_CLIENT`, not a whole window). The event comes from the thread that raised the window, so a hook limited to the target's thread receives it and Anchor's own re-seating does not trigger it. Mouse-capture events are no substitute: a File Explorer toolbar click has none.
 - A maximized window's rectangle overhangs the screen (`-9,-9`); use `DWMWA_EXTENDED_FRAME_BOUNDS` for the visible frame.
 - WPF removes `WS_EX_LAYERED`. A `WM_STYLECHANGING` hook that puts it back gives uniform transparency. Pixel-checked: 200/255 white over red read `C8C8FF`. `AllowsTransparency` is not used: in one indicative run it took more private memory (157 vs 121 MB for five 700×700 windows).
 - In normal use, `HWND_BOTTOM` placed a note just above the shell (one build, one session). Show Desktop deliberately breaks this order; see above.

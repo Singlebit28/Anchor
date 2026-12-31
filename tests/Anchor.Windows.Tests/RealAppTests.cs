@@ -71,6 +71,13 @@ public class RealAppTests(ITestOutputHelper output)
 
             await Win.EarnFocusRights(); Win.SetForegroundWindow(a);
             Assert.True(await Ui.Until(() => Win.GetForegroundWindow() == a && Win.Z(na.Handle) < Win.Z(a) && Win.Z(a) < Win.Z(b) && Win.Z(a) < Win.Z(nb.Handle)), "A in front: only A's note above it");
+            await Task.Delay(700); // the checks that follow a foreground change are over, so they cannot hide a fault
+            for (var i = 0; i < 3; i++)
+            {
+                Win.GetWindowRect(a, out var r);
+                await Win.Drag(a, (r.L + 700, r.T + 450 + i * 40), (r.L + 700, r.T + 450 + i * 40)); await Task.Delay(300);
+                Assert.True(na.Visible && Win.Z(na.Handle) < Win.Z(a) && Win.Z(a) < Win.Z(nb.Handle), $"click {i} inside A: note {Win.Z(na.Handle)}, window {Win.Z(a)}");
+            }
             Win.SetForegroundWindow(b); await Win.EarnFocusRights(); Win.SetForegroundWindow(b);
             Assert.True(await Ui.Until(() => Win.Z(nb.Handle) < Win.Z(b) && Win.Z(b) < Win.Z(na.Handle) && Win.Z(na.Handle) < Win.Z(a)), "B in front: covers A's note");
 
