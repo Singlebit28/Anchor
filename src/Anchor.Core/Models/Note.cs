@@ -42,6 +42,9 @@ public sealed record Note
     public NoteKind Kind { get; init; }
     public NoteDocument Document { get; init; } = NoteDocument.Empty();
     public bool HideCompleted { get; init; }
+    public InputMode Input { get; init; }
+    public InkDocument Ink { get; init; } = InkDocument.Empty;
+    public Paper Paper { get; init; } = new();
     public DateTimeOffset Created { get; init; }
     public DateTimeOffset Modified { get; init; }
     public DateTimeOffset? Deleted { get; init; }
@@ -56,6 +59,7 @@ public sealed record Note
         get
         {
             var text = !string.IsNullOrWhiteSpace(Title) ? Title : Document.Blocks.FirstOrDefault(b => !b.IsBlank)?.Text;
+            if (text is null && Ink.Count > 0) return "Handwritten note";
             if (text is null) return Kind == NoteKind.Checklist ? "Empty checklist" : "Empty note";
             text = text.Trim();
             if (text.Length <= 60) return text;
@@ -63,6 +67,9 @@ public sealed record Note
             return text[..cut].TrimEnd() + "…";
         }
     }
+
+    /// <summary>Nothing typed and nothing drawn.</summary>
+    public bool IsBlank => Document.IsBlank && Ink.Count == 0 && Ink.Damaged.IsEmpty;
 
     public Note WithKind(NoteKind kind) => kind == Kind ? this : this with
     {

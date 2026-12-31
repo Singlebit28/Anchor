@@ -63,6 +63,7 @@ public partial class NotesManagerWindow : Window
         var snippet = string.Join("  ", lines.Take(4));
         if (snippet.Length > 160) snippet = snippet[..160];
         var state = new List<string>();
+        if (n.Ink.Count > 0) state.Add("Handwriting");
         if (n.Kind == NoteKind.Checklist && n.Document.Progress is { Total: > 0 } p) state.Add($"{p.Done}/{p.Total} completed");
         if (_workspace.IsOpen(vm)) state.Add(n.Pin.Mode switch { PinMode.Desktop => "On desktop", PinMode.Window => "Pinned to window", PinMode.AlwaysOnTop => "Always on top", _ => "Open" });
         return new Row(vm, n.DisplayTitle, snippet, vm.IsDeleted ? "Deleted " + Ago(n.Deleted!.Value) : Ago(n.Modified), state.Count > 0 ? "  ·  " + string.Join("  ·  ", state) : "", (Brush)FindResource("Mark." + n.Appearance.Color));
@@ -160,7 +161,7 @@ public partial class NotesManagerWindow : Window
             new Separator(),
             Menus.Item("Re_name…", () => Rename(row), "F2"),
             Menus.Item("D_uplicate", () => _workspace.Duplicate(vm)),
-            Menus.Group("_Export", Menus.Item("Plain _text (.txt)…", () => _workspace.Export(vm, false, this)), Menus.Item("_Markdown (.md)…", () => _workspace.Export(vm, true, this))),
+            _workspace.ExportMenu(vm, this),
             new Separator(),
             Menus.Item("Move to _Trash", () => _workspace.Trash(vm), "Del"));
     }

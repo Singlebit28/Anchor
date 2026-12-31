@@ -12,6 +12,7 @@ using Anchor.Infrastructure;
 using Anchor.Infrastructure.Database;
 using Anchor.Windows.Hotkeys;
 using Anchor.Windows.Startup;
+using InputMode = Anchor.Core.Models.InputMode;
 
 namespace Anchor.App.Views;
 
@@ -52,6 +53,21 @@ public partial class SettingsWindow : Window
         Check(Compact, s.DefaultAppearance.Compact, (x, v) => x with { DefaultAppearance = x.DefaultAppearance with { Compact = v } });
         Check(Frosted, s.DefaultAppearance.Frosted, (x, v) => x with { DefaultAppearance = x.DefaultAppearance with { Frosted = v } });
 
+        Choose(InkMode, s.Ink.DefaultMode, (x, v) => x with { Ink = x.Ink with { DefaultMode = v } }, (InputMode.Note, "Note: type"), (InputMode.Notepad, "Notepad: draw"), (InputMode.Both, "Both: type and draw"));
+        Choose(InkPaper, s.Ink.DefaultPaper.Style, (x, v) => x with { Ink = x.Ink with { DefaultPaper = x.Ink.DefaultPaper with { Style = v } } },
+            (PaperStyle.Blank, "Blank"), (PaperStyle.Ruled, "Ruled"), (PaperStyle.Grid, "Grid"), (PaperStyle.Dotted, "Dotted"), (PaperStyle.Margin, "Ruled with margin"));
+        Slide(InkSpacing, InkSpacingLabel, s.Ink.DefaultPaper.Spacing, v => $"Line spacing: {v:0}", (x, v) => x with { Ink = x.Ink with { DefaultPaper = x.Ink.DefaultPaper with { Spacing = v } } });
+        Check(InkFinger, s.Ink.FingerDraws, (x, v) => x with { Ink = x.Ink with { FingerDraws = v } });
+        Check(InkPenOnly, s.Ink.PenOnly, (x, v) => x with { Ink = x.Ink with { PenOnly = v } });
+        Check(InkPressure, s.Ink.Pressure, (x, v) => x with { Ink = x.Ink with { Pressure = v } });
+        Check(InkZoom, s.Ink.PinchZoom, (x, v) => x with { Ink = x.Ink with { PinchZoom = v } });
+        Check(InkContinue, s.Ink.ContinueBelow, (x, v) => x with { Ink = x.Ink with { ContinueBelow = v } });
+        var colors = InkToolbar.Palette.Select(p => (p.Color, p.Name)).Prepend((InkSettings.Automatic, "Automatic: suits the note"));
+        if (colors.All(c => c.Item1 != s.Ink.PenColor)) colors = colors.Append((s.Ink.PenColor, "Custom"));
+        Choose(InkColor, s.Ink.PenColor, (x, v) => x with { Ink = x.Ink with { PenColor = v } }, [.. colors]);
+        Slide(InkSize, InkSizeLabel, s.Ink.PenSize, v => $"Thickness: {v:0.#}", (x, v) => x with { Ink = x.Ink with { PenSize = v } });
+        Check(InkRemember, s.Ink.RememberTools, (x, v) => x with { Ink = x.Ink with { RememberTools = v } });
+
         Choose(DefaultPin, s.DefaultPinMode, (x, v) => x with { DefaultPinMode = v }, (PinMode.Floating, "Not pinned"), (PinMode.Desktop, "Pinned to the desktop"), (PinMode.AlwaysOnTop, "Always on top"), (PinMode.Window, "Pinned to a window I choose"));
         Check(DefaultLocked, s.DefaultLocked, (x, v) => x with { DefaultLocked = v });
         Choose(TargetClosedBox, s.TargetClosed, (x, v) => x with { TargetClosed = v }, (TargetClosed.KeepFloating, "Leave the note on screen"), (TargetClosed.PinToDesktop, "Pin the note to the desktop"), (TargetClosed.CloseNote, "Close the note, keep it saved"));
@@ -62,6 +78,8 @@ public partial class SettingsWindow : Window
         using var licences = assembly.GetManifestResourceStream("Licences.txt");
         if (licences is not null) Licences.Text = new StreamReader(licences).ReadToEnd();
     }
+
+    public void ShowTab(string heading) => Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().Single(t => (string)t.Header == heading);
 
     // ---- Binding helpers: show the stored value, store on change ----
 
@@ -119,6 +137,18 @@ public partial class SettingsWindow : Window
     }
 
     private void OnHotkeyOff(object sender, RoutedEventArgs e) { if (Store(s => s with { NewNoteHotkey = "" })) { _tryHotkey(""); ShowHotkey(true); } }
+
+    // ---- Handwriting ----
+
+    private void OnResetInk(object sender, RoutedEventArgs e)
+    {
+        if (!_workspace.TryFile(this, "The setting could not be saved.", _settings.ResetInk)) return;
+        var i = _settings.Current.Ink;
+        (InkMode.SelectedIndex, InkPaper.SelectedIndex, InkColor.SelectedIndex) = ((int)i.DefaultMode, (int)i.DefaultPaper.Style, 0);
+        (InkSpacing.Value, InkSize.Value) = (i.DefaultPaper.Spacing, i.PenSize);
+        (InkFinger.IsChecked, InkPenOnly.IsChecked, InkPressure.IsChecked) = (i.FingerDraws, i.PenOnly, i.Pressure);
+        (InkZoom.IsChecked, InkContinue.IsChecked, InkRemember.IsChecked) = (i.PinchZoom, i.ContinueBelow, i.RememberTools);
+    }
 
     // ---- Pinning ----
 

@@ -32,11 +32,14 @@ Anchor's code is under the MIT License. The .NET runtime and Windows SDK parts i
 - Partner Center asks why Anchor needs `runFullTrust`: it is a classic desktop (WPF) program that places its notes among other programs' windows with Win32 calls.
 - Windows shows no terms while installing from the Store, so put the text of `assets\Terms-of-Use.txt` in the listing's additional licence terms. Give the address of `PRIVACY.md` as the privacy policy.
 - Data folder and startup task: decision D16.
+- Texts to paste into Partner Center: [store/Listing.md](../store/Listing.md).
 
 ## Build path
 Release builds contain no debug information, because it would include the folder and user name of whoever built them. `publish.ps1` stops if one of Anchor's own files still contains the path of your user folder.
 
 ## Checks
+From 1.1.0 on, also the handwriting list in [anchor-ink/testing.md](anchor-ink/testing.md) (INK-1 to INK-12), on a PC with a touchscreen and one with a pen. Upgrade a notes file made by the last published version, and check that this version refuses the upgraded file.
+
 Run `.\scripts\test-installer.ps1`, then the manual list (MV-1 to MV-8) in [testing.md](testing.md).
 
 ## Not signed

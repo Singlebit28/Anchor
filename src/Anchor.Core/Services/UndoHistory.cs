@@ -2,11 +2,11 @@ using Anchor.Core.Models;
 
 namespace Anchor.Core.Services;
 
-public sealed record EditState(NoteDocument Document, NoteKind Kind, CaretPosition? Caret);
+public sealed record EditState(NoteDocument Document, NoteKind Kind, CaretPosition? Caret, InkDocument Ink);
 
 /// <summary>
-/// Undo and redo for one note, as snapshots. Snapshots share unchanged blocks, so they are cheap,
-/// and because they include the mode, undo works across note/checklist conversion.
+/// Undo and redo for one note, as snapshots. Snapshots share unchanged blocks and strokes, so they are cheap,
+/// and because they include the mode and the handwriting, one history covers typing, conversion and ink in the order they happened.
 /// </summary>
 public sealed class UndoHistory(EditState initial)
 {
@@ -21,7 +21,7 @@ public sealed class UndoHistory(EditState initial)
     /// <summary>Records a new state. Returns false if nothing but the caret changed.</summary>
     public bool Commit(EditState next)
     {
-        if (next.Kind == Current.Kind && next.Document.Equals(Current.Document))
+        if (next.Kind == Current.Kind && ReferenceEquals(next.Ink, Current.Ink) && next.Document.Equals(Current.Document))
         {
             Current = Current with { Caret = next.Caret };
             return false;

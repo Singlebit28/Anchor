@@ -1,14 +1,14 @@
 # Privacy
 
-Anchor has no account, no advertising, no analytics and no network code. It never sends your notes, or anything about you or how you use it, to anyone. It works without an internet connection.
+Anchor has no account, no advertising, no analytics and no network code. It never sends your notes, or anything about you or how you use it, to anyone. It works without an internet connection. Handwriting is treated exactly like typed text: it stays in the notes file, is never sent anywhere, and is not turned into text.
 
-This describes version 1.0.4. In 1.0.1 and older, the daily backup is made only when Anchor starts, deleted text is not overwritten, and uninstalling with **Yes** deletes `%LocalAppData%\Anchor` without checking what is in it.
+This describes version 1.1.0. Versions up to 1.0.4 have no handwriting; the rest applies to them too. In 1.0.1 and older, the daily backup is made only when Anchor starts, deleted text is not overwritten, and uninstalling with **Yes** deletes `%LocalAppData%\Anchor` without checking what is in it.
 
 ## What is stored, and where
 
 | What | Version from the setup file | Portable version |
 |---|---|---|
-| Notes, settings, place and size of each note | `%LocalAppData%\Anchor\anchor.db` | `AnchorData\anchor.db` beside the program |
+| Notes with their handwriting, settings, place and size of each note | `%LocalAppData%\Anchor\anchor.db` | `AnchorData\anchor.db` beside the program |
 | Backups: one a day, the last seven kept, plus one before each restore or upgrade | `%LocalAppData%\Anchor\backups` | `AnchorData\backups` |
 | Diagnostic log, at most about 1 MB | `%LocalAppData%\Anchor\logs` | `AnchorData\logs` |
 
@@ -16,7 +16,7 @@ The **Microsoft Store version** keeps the same files in its own folder, `%LocalA
 
 - For a note's place, Anchor stores the Windows name of the display, such as `\\.\DISPLAY1`.
 - For a note pinned to a window, it stores the program's file name, such as `chrome.exe`, to suggest that program next time. It does not store the window's title.
-- The log holds start times, the number of notes, and the type and code location of errors. It never holds note text, titles or window titles, and it stays on your PC.
+- The log holds start times, the number of notes, and the type and code location of errors. It never holds note text, handwriting, titles or window titles, and it stays on your PC.
 - If the notes file is damaged and you repair it, the damaged file stays beside it as `anchor.db.damaged-` and the date.
 
 **If you used Stickly, the old name:** on its first start Anchor copies the old notes and backups. The originals stay in `%LocalAppData%\Stickly`, or in `SticklyData` beside the portable program. A note you later delete in Anchor is still in them.
@@ -35,7 +35,8 @@ Notes are ordinary windows. Screenshots, screen recordings and screen sharing sh
 
 ## Keyboard and clipboard
 - The new-note shortcut (Ctrl+Alt+N, which you can change or turn off) is registered with Windows. Windows tells Anchor only when that combination is pressed. Anchor does not see what you type in other programs.
-- Anchor reads the clipboard only when you paste into a note, and writes to it only when you copy or cut.
+- Anchor reads the clipboard only when you paste into a note, and writes to it only when you copy or cut. To know whether **Paste** can be offered for handwriting, it asks Windows whether handwriting is on the clipboard, without reading it.
+- Touch, pen and mouse are seen only inside Anchor's own windows. The camera is never used.
 
 ## Running in the background
 Anchor keeps running behind its icon near the clock until you choose **Exit**; a setting makes it exit with the last note instead. It opens at sign-in only if you turn that on, which adds one entry for your Windows account that you can also see in Task Manager. The Store version is always listed there, turned off until you turn it on. There is no Windows service.

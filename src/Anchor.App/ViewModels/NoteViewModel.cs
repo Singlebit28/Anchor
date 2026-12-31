@@ -33,7 +33,7 @@ public sealed partial class NoteViewModel : ObservableObject
     public NoteViewModel(Note note)
     {
         Note = note;
-        _history = new UndoHistory(new EditState(note.Document, note.Kind, null));
+        _history = new UndoHistory(new EditState(note.Document, note.Kind, null, note.Ink));
         SyncTasks();
     }
 
@@ -60,6 +60,8 @@ public sealed partial class NoteViewModel : ObservableObject
     }
 
     public string DisplayTitle => Note.DisplayTitle;
+    public InputMode Input => Note.Input;
+    public InkDocument Ink => Note.Ink;
     public bool IsChecklist => Note.Kind == NoteKind.Checklist;
     public NoteAppearance Appearance => Note.Appearance;
     public double FontSize => Note.Appearance.FontSize;
@@ -85,36 +87,47 @@ public sealed partial class NoteViewModel : ObservableObject
     public void Flush() => FlushRequested?.Invoke();
 
     /// <summary>Records typing that is already on screen, so nothing is redrawn.</summary>
-    public void Typed(NoteDocument document, CaretPosition? caret) => Apply(new EditState(document, Note.Kind, caret), redraw: false);
+    public void Typed(NoteDocument document, CaretPosition? caret) => Apply(document, Note.Kind, caret, redraw: false);
 
     /// <summary>Applies an edit made by a command and redraws.</summary>
-    public void Edit(NoteDocument document, CaretPosition? caret = null) => Apply(new EditState(document, Note.Kind, caret), redraw: true);
+    public void Edit(NoteDocument document, CaretPosition? caret = null) => Apply(document, Note.Kind, caret, redraw: true);
 
     public void SetKind(NoteKind kind)
     {
         if (kind == Note.Kind) return;
         Flush();
-        Apply(new EditState(Note.WithKind(kind).Document, kind, _history.Current.Caret), redraw: true);
+        Apply(Note.WithKind(kind).Document, kind, _history.Current.Caret, redraw: true);
     }
 
     public void ToggleChecklist() => SetKind(IsChecklist ? NoteKind.Text : NoteKind.Checklist);
+
+    public bool CanUndo => _history.CanUndo;
+    public bool CanRedo => _history.CanRedo;
 
     public void Undo() { Flush(); Show(_history.Undo()); }
 
     public void Redo() { Flush(); Show(_history.Redo()); }
 
-    private void Apply(EditState state, bool redraw)
+    /// <summary>Records a finished stroke, erasure or move as one undo step, after any typing that came before it.</summary>
+    public void EditInk(InkDocument ink)
     {
-        if (!_history.Commit(state)) { if (redraw) Reset?.Invoke(state.Caret); return; }
-        Update(Note with { Document = state.Document, Kind = state.Kind }, content: true);
-        if (redraw) Reset?.Invoke(state.Caret);
+        Flush();
+        if (_history.Commit(_history.Current with { Document = Note.Document, Ink = ink })) Update(Note with { Ink = ink }, content: true);
+    }
+
+    private void Apply(NoteDocument document, NoteKind kind, CaretPosition? caret, bool redraw)
+    {
+        var ink = Note.Ink.Follow(Note.Document, document);
+        if (_history.Commit(new EditState(document, kind, caret, ink))) Update(Note with { Document = document, Kind = kind, Ink = ink }, content: true);
+        if (redraw) Reset?.Invoke(caret);
     }
 
     private void Show(EditState? state)
     {
         if (state is null) return;
-        Update(Note with { Document = state.Document, Kind = state.Kind }, content: true);
-        Reset?.Invoke(state.Caret);
+        var same = ReferenceEquals(state.Document, Note.Document) && state.Kind == Note.Kind; // only the handwriting changed
+        Update(Note with { Document = state.Document, Kind = state.Kind, Ink = state.Ink }, content: true);
+        if (!same) Reset?.Invoke(state.Caret);
     }
 
     // ---- Tasks ----
@@ -170,6 +183,16 @@ public sealed partial class NoteViewModel : ObservableObject
 
     public void ToggleHideCompleted() { Flush(); Update(Note with { HideCompleted = !HideCompleted }); }
 
+    // ---- Handwriting ----
+
+    /// <summary>Changes only what a pen, a finger and the keyboard do from now on. Nothing in the note is converted.</summary>
+    public void SetInput(InputMode mode) { Flush(); Update(Note with { Input = mode }); }
+
+    public void SetPaper(Paper paper) => Update(Note with { Paper = paper });
+
+    /// <summary>Puts in the handwriting read from the file, or takes stored handwriting out of memory. The note itself does not change, so nothing is saved.</summary>
+    public void SwapInk(InkDocument ink) { Note = Note with { Ink = ink }; ForgetHistory(); }
+
     // ---- Everything else ----
 
     public void SetAppearance(NoteAppearance value) { if (value != Note.Appearance) Update(Note with { Appearance = value }); }
@@ -188,7 +211,7 @@ public sealed partial class NoteViewModel : ObservableObject
     }
 
     /// <summary>Drops undo history when a note is closed, so memory does not grow with every note ever opened.</summary>
-    public void ForgetHistory() => _history = new UndoHistory(new EditState(Note.Document, Note.Kind, null));
+    public void ForgetHistory() => _history = new UndoHistory(new EditState(Note.Document, Note.Kind, null, Note.Ink));
 
     /// <summary>Updates the visible rows in place, so rows that did not change keep their caret and focus.</summary>
     private void SyncTasks()

@@ -164,7 +164,7 @@ public partial class App : Application
         catch (DatabaseCorruptException e)
         {
             _log.Error("Database is damaged", e);
-            var backup = _backups.List().FirstOrDefault(IsUsable);
+            var backup = _backups.List().FirstOrDefault(_backups.IsUsable);
             SqliteConnection.ClearAllPools(); // so that the user can move or copy these files while the question is open
             const string kept = "The damaged file will be kept beside it, never deleted.";
             var fresh = "Start empty";
@@ -175,9 +175,6 @@ public partial class App : Application
             _backups.ReplaceDamaged(choice == 0 ? backup : null);
             return store.LoadNotes();
         }
-
-        // shortcut: LoadNotes reads the current format only; once a second migration ships, a backup in the older format must be upgraded in a copy first.
-        static bool IsUsable(string file) { try { NotesDatabase.Validate(file); new SqliteNoteStore(new NotesDatabase(file)).LoadNotes(); return true; } catch (Exception e) when (e is DatabaseCorruptException or DatabaseTooNewException or SqliteException or IOException) { return false; } }
     }
 
     // ---- Tray, shortcut and system messages ----
@@ -221,7 +218,7 @@ public partial class App : Application
             Menus.Item("_Hide open notes", w.HideAll, enabled: w.HasOpenNotes),
             Menus.Item("_Recover off-screen notes", () => w.RecoverOffScreen(), enabled: w.HasOpenNotes),
             new System.Windows.Controls.Separator(),
-            Menus.Item("Se_ttings", w.ShowSettings),
+            Menus.Item("Se_ttings", () => w.ShowSettings()),
             Menus.Item("E_xit Anchor", Exit));
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         // Windows closes a tray menu on an outside click only if its owner is the foreground window.

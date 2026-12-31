@@ -16,6 +16,7 @@ using Anchor.Core.Pinning;
 using Anchor.Core.Services;
 using Anchor.Windows.Display;
 using Anchor.Windows.Pinning;
+using InputMode = Anchor.Core.Models.InputMode;
 
 namespace Anchor.App.Views;
 
@@ -33,6 +34,8 @@ public partial class NoteWindow : Window
     private readonly WindowChrome _chrome;
     private readonly nint _handle;
     private INoteBody? _body;
+    private InkSurface? _page; // only for a note with handwriting or paper lines
+    private InkToolbar? _tools;
     private IReadOnlyList<TextMatch> _matches = [];
     private int _match = -1;
     private bool _closed;
@@ -64,6 +67,7 @@ public partial class NoteWindow : Window
         ShowBody();
         ApplyLook();
         ApplyPlacement(note.Note.Pin.Mode);
+        if (note.Notice is not null) ShowNotice(); // set while the note was being read
     }
 
     // ---- Showing and closing ----
@@ -104,6 +108,8 @@ public partial class NoteWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _closed = true;
+        _tools?.Detach();
+        _page?.Detach();
         _body?.Detach();
         Note.PropertyChanged -= OnNoteChanged;
         _theme.Changed -= ApplyLook;
@@ -218,7 +224,7 @@ public partial class NoteWindow : Window
     {
         if (_closed) return;
         if (e.PropertyName == nameof(NoteViewModel.Notice)) { ShowNotice(); return; }
-        if (_body is not null && Note.IsChecklist != _body is ChecklistView) ShowBody();
+        if (_body is not null && Note.IsChecklist != _body is ChecklistView) ShowBody(); else DressPage();
         ApplyLook();
         if (FindBar.IsVisible) Search(keepPosition: true);
     }
@@ -229,7 +235,8 @@ public partial class NoteWindow : Window
         _body?.Detach();
         _body = Note.IsChecklist ? new ChecklistView() : new NoteEditor();
         _body.Attach(Note);
-        BodyHost.Content = _body;
+        if (_page is null) BodyHost.Content = _body; else _page.Host(_body);
+        DressPage();
         if (_body is NoteEditor editor)
         {
             AutomationProperties.SetName(editor, "Note text");
@@ -239,6 +246,64 @@ public partial class NoteWindow : Window
         }
         else ((ChecklistView)_body).ContextMenuOpening += OnEditorMenu;
         if (hadFocus) Dispatcher.BeginInvoke(() => _body.FocusAt(null), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Puts the text view on a page for ink, or back into the window. An ordinary text note never gets a page, so it works and costs what it always did.
+    /// </summary>
+    private void DressPage()
+    {
+        var needed = Note.Input != InputMode.Note || Note.Ink.Count > 0 || Note.Note.Paper.Style != PaperStyle.Blank;
+        if (needed != _page is not null)
+        {
+            var hadFocus = _body is UIElement { IsKeyboardFocusWithin: true };
+            if (needed)
+            {
+                var top = (_body as NoteEditor)?.VerticalOffset ?? 0;
+                BodyHost.Content = null;
+                BodyHost.Content = _page = new InkSurface(Note, _workspace.Settings, _body!);
+                _page.UpdateLayout();
+                _page.ScrollTo(0, top);
+            }
+            else
+            {
+                var top = _page!.VerticalOffset;
+                _page.Detach();
+                _page.Release();
+                _page = null;
+                BodyHost.Content = _body;
+                if (_body is NoteEditor editor) { editor.UpdateLayout(); editor.ScrollToVerticalOffset(top); }
+            }
+            if (hadFocus && _body is NoteEditor text) text.Focus(); else if (hadFocus) _body!.FocusAt(null);
+        }
+        var draws = Note.Input != InputMode.Note && Note.Ink.IsLoaded;
+        ToolsButton.Visibility = draws ? Visibility.Visible : Visibility.Collapsed;
+        if (_tools is not null && (!draws || ToolsButton.IsChecked != true)) { _tools.Detach(); ToolsHost.Content = _tools = null; }
+        else if (_tools is null && draws && ToolsButton.IsChecked == true)
+            ToolsHost.Content = _tools = new InkToolbar(Note, _workspace.Settings, _page!, BackToText, () => _workspace.ShowSettings("Handwriting"), ClearInk);
+    }
+
+    private void OnToolsToggle(object sender, RoutedEventArgs e) { DressPage(); BackToText(); }
+
+    /// <summary>In a note that is typed in, the keyboard belongs to the text. The caret stays where it is.</summary>
+    private void BackToText()
+    {
+        if (Note.Input == InputMode.Notepad) _page?.Focus();
+        else if (_body is NoteEditor editor) editor.Focus();
+        else if (_body is ChecklistView { IsKeyboardFocusWithin: false }) { if (_page is not null) _page.Focus(); else _body.FocusAt(null); }
+    }
+
+    private void ClearInk()
+    {
+        if (_page is null || !DialogWindow.Confirm(this, _theme, "Clear all handwriting in this note?", "The typed text stays. You can undo this until you close the note.", "Clear")) return;
+        _page.ClearInk();
+    }
+
+    private void SetInput(InputMode mode)
+    {
+        if (mode == Note.Input) return;
+        Note.SetInput(mode);
+        BackToText();
     }
 
     private void ApplyLook()
@@ -360,6 +425,7 @@ public partial class NoteWindow : Window
             swatch.SetResourceReference(Shape.StrokeProperty, "TextSecondary");
             return Menus.Item(name + (look.Color == c ? "  ✓" : ""), () => Note.SetAppearance(Note.Appearance with { Color = c }), icon: swatch);
         }
+        MenuItem Input(InputMode mode, string name, string hint) => Menus.Item(name, () => SetInput(mode), hint, check: Note.Input == mode);
         Menus.Of(
             Menus.Item("_Find", OpenFind, "Ctrl+F"),
             Menus.Item("D_uplicate", () => _workspace.Duplicate(Note), "Ctrl+D"),
@@ -372,12 +438,13 @@ public partial class NoteWindow : Window
             Menus.Item("Frosted _glass", () => Note.SetAppearance(Note.Appearance with { Frosted = !look.Frosted }), check: look.Frosted),
             Menus.Item("Co_mpact", () => Note.SetAppearance(Note.Appearance with { Compact = !look.Compact }), check: look.Compact),
             new Separator(),
+            Menus.Group("_Input mode", Input(InputMode.Note, "_Note", "Type"), Input(InputMode.Notepad, "Note_pad", "Draw"), Input(InputMode.Both, "_Both", "Type and draw")),
             Menus.Item(Note.IsChecklist ? "Show as te_xt" : "Show as chec_klist", Note.ToggleChecklist, "Ctrl+Shift+L"),
             Note.IsChecklist ? Menus.Item("_Hide completed", Note.ToggleHideCompleted, check: Note.HideCompleted) : null,
             Note.IsChecklist ? Menus.Item("Clear c_ompleted", Note.ClearCompleted, enabled: Note.HasCompleted) : null,
             new Separator(),
             Menus.Item("New _note", () => _workspace.Create(), "Ctrl+N"),
-            Menus.Group("_Export", Menus.Item("Plain _text (.txt)…", () => _workspace.Export(Note, markdown: false, this)), Menus.Item("_Markdown (.md)…", () => _workspace.Export(Note, markdown: true, this))),
+            _workspace.ExportMenu(Note, this),
             Menus.Item("All n_otes…", () => _workspace.ShowManager()),
             Menus.Item("_Settings…", () => _workspace.ShowSettings()),
             _state.Mode is PinMode.Floating or PinMode.AlwaysOnTop ? Menus.Item("Minimi_ze", () => WindowState = WindowState.Minimized) : null,
@@ -411,6 +478,7 @@ public partial class NoteWindow : Window
         base.OnPreviewKeyDown(e);
         if (e.Handled) return;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (_page?.HandleKey(key, Keyboard.Modifiers) == true) { e.Handled = true; return; }
         var plainBox = Keyboard.FocusedElement is TextBox; // title and find have their own undo
         Action? action = (key, Keyboard.Modifiers) switch
         {

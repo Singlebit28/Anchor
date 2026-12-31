@@ -15,10 +15,10 @@ flowchart TD
 
 | Project | Main types |
 |---|---|
-| Core | `Note`, `NoteDocument`, `DocumentBlock`, `UndoHistory`, `SaveQueue`, `Placement`, `PinStateMachine`, `AttachmentStack` |
+| Core | `Note`, `NoteDocument`, `InkDocument`, `InkCodec`, `DocumentBlock`, `UndoHistory`, `SaveQueue`, `Placement`, `PinStateMachine`, `AttachmentStack` |
 | Infrastructure | `NotesDatabase`, `SqliteNoteStore`, `BackupService`, `AppPaths`, `FileLog` |
 | Windows | `PinningService`, `NotePin`, `TargetTracker`, `WindowFinder`, `TrayIcon`, `GlobalHotkey`, `SingleInstance` |
-| App | `App` (start and stop), `Workspace` (all notes and windows), `NoteViewModel`, `NoteWindow`, `NoteEditor`, `ChecklistView` |
+| App | `App` (start and stop), `Workspace` (all notes and windows), `NoteViewModel`, `NoteWindow`, `NoteEditor`, `ChecklistView`, `InkSurface`, `InkToolbar`, `InkExport` |
 
 ## MVVM here
 **Model–View–ViewModel** separates what a note *is* (model), what a screen *shows* (view) and the glue between them (view model).
@@ -54,6 +54,9 @@ Each paragraph in the rich text box carries its block's ID in `Tag`. Reading the
 - Shift+Enter would put a line break *inside* a paragraph. Because one line is one task, it becomes a real new line.
 - Pasted text is reduced to characters plus bold, italic and underline.
 - The control's own undo is off. The note's snapshots replace it, so undo also works across a mode change.
+
+## Handwriting
+A note in Notepad or Both mode, or with ink in it, shows its text view inside an `InkSurface`: one scrolling page with paper below the text and ink above it. Strokes hold on to a line of text by its ID, and the space that keeps text clear of drawings is worked out, not stored. A plain note creates none of this. Details: [anchor-ink/architecture.md](anchor-ink/architecture.md).
 
 ## Threads
 - **UI thread:** windows, view models, pinning. WinEvent callbacks arrive here because the hooks are installed here with a message loop.

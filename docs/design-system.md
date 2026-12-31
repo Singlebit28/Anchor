@@ -26,6 +26,7 @@ Multiples of 4. Corners: 4 for controls, 6 for panels and menus. The only shadow
 
 ## Behaviour
 - **At rest** a note shows a title, three icons, and two more in the footer. Formatting buttons appear only while text is selected. Drag handles and remove buttons appear only on the row under the mouse.
+- **Drawing tools** appear only in Notepad and Both, on a row of their own below the text, 32 units high. They never cover the note.
 - **Hover** adds a faint fill, **pressed** a stronger one, **keyboard focus** a 2-unit accent ring.
 - **Motion** is one 120 ms fade for notices, and none when Windows or the user turns animations off.
 - **Messages** say what happened and what to do next, in a bar inside the note they concern.

@@ -147,12 +147,14 @@ sealed class AppHost
     {
         ItemsControl level = _menu!;
         MenuItem? item = null;
-        foreach (var step in path) level = item = level.Items.OfType<MenuItem>().Single(i => i.Header.ToString()!.Replace("_", "").StartsWith(step));
+        foreach (var step in path) level = item = level.Items.OfType<MenuItem>().Where(i => Name(i).StartsWith(step)).OrderBy(i => Name(i).Length).First();
         Assert.True(item!.IsEnabled, path[^1] + " is disabled");
         if (item.IsCheckable) item.IsChecked = !item.IsChecked; else item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         _menu!.IsOpen = false;
         await Idle();
     }
+
+    private static string Name(MenuItem i) => i.Header.ToString()!.Replace("_", "");
 
     public static void OpenSubmenu(string text) => _menu!.Items.OfType<MenuItem>().Single(i => i.Header.ToString()!.Replace("_", "") == text).IsSubmenuOpen = true;
 

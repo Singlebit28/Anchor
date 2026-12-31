@@ -60,6 +60,23 @@ public sealed class NotesDatabase(string path)
         CREATE TABLE AppSettings (Key TEXT PRIMARY KEY NOT NULL, Value TEXT NOT NULL);
         CREATE INDEX IX_Notes_Modified ON Notes(DeletedUtc, ModifiedUtc);
         """,
+        // Handwriting (docs/anchor-ink/data-format.md). Notes without a row in NoteInput are typed notes on blank paper.
+        """
+        CREATE TABLE NoteInput (
+            NoteId TEXT PRIMARY KEY NOT NULL REFERENCES Notes(Id) ON DELETE CASCADE,
+            Mode INTEGER NOT NULL,
+            Paper INTEGER NOT NULL, Spacing REAL NOT NULL, LineOpacity REAL NOT NULL
+        );
+        CREATE TABLE InkStrokes (
+            NoteId TEXT NOT NULL REFERENCES Notes(Id) ON DELETE CASCADE,
+            Id TEXT NOT NULL,
+            Position REAL NOT NULL,
+            Kind INTEGER NOT NULL, Color INTEGER NOT NULL, Size REAL NOT NULL,
+            AnchorBlock TEXT NOT NULL, AnchorOffset INTEGER NOT NULL, AnchorX REAL NULL, AnchorY REAL NOT NULL, Room REAL NOT NULL,
+            Points BLOB NOT NULL,
+            PRIMARY KEY (NoteId, Id)
+        );
+        """,
     ];
 
     public static int SchemaVersion => Migrations.Length;
@@ -112,12 +129,13 @@ public sealed class NotesDatabase(string path)
     }
 
     /// <summary>Verifies a backup file without changing it.</summary>
-    public static void Validate(string path)
+    /// <returns>The version of its format.</returns>
+    public static long Validate(string path)
     {
         try
         {
             using var c = Open(path, SqliteOpenMode.ReadOnly, pooling: false);
-            if (CheckHealth(c) == 0) throw new DatabaseCorruptException("This file is not an Anchor backup.");
+            return CheckHealth(c) is > 0 and var version ? version : throw new DatabaseCorruptException("This file is not an Anchor backup.");
         }
         catch (SqliteException e) when (IsCorruption(e)) { throw new DatabaseCorruptException("This file is damaged or is not an Anchor backup.", e); }
     }

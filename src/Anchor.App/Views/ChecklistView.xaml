@@ -5,7 +5,13 @@
     <Style TargetType="CheckBox" BasedOn="{StaticResource TaskCheck}" />
   </UserControl.Resources>
   <DockPanel>
-    <Button x:Name="AddButton" DockPanel.Dock="Bottom" Click="OnAdd" HorizontalAlignment="Left" Margin="10,2,10,6" Style="{StaticResource LinkButton}" Content="Add task" />
+    <Button x:Name="AddButton" DockPanel.Dock="Bottom" Click="OnAdd" HorizontalAlignment="Left" Margin="10,2,10,6" Content="Add task">
+      <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource LinkButton}">
+          <Style.Triggers><DataTrigger Binding="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+        </Style>
+      </Button.Style>
+    </Button>
     <Grid>
       <ListBox x:Name="List" Background="Transparent" BorderThickness="0" Padding="0" Focusable="False" AutomationProperties.Name="Tasks"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
@@ -36,12 +42,18 @@
               <c:ToggleBox Grid.Column="1" Margin="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static c:TaskCheckLayout.Instance}}" VerticalAlignment="Top"
                            Width="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static c:TaskCheckLayout.Instance}}" Height="{Binding Width, RelativeSource={RelativeSource Self}}"
                            IsChecked="{Binding IsDone, Mode=OneWay}" Toggled="OnCheck" AutomationProperties.Name="{Binding Name}" />
-              <c:TaskTextBox Grid.Column="2" Task="{Binding}" Padding="0,5" FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+              <c:TaskTextBox Grid.Column="2" Task="{Binding}" IsReadOnly="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}" Padding="0,5" FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                              Edited="OnEdited" PreviewKeyDown="OnTaskKey" LostKeyboardFocus="OnTaskLostFocus" Pasted="PasteInto" AutomationProperties.Name="{Binding Name}" />
               <Button x:Name="Remove" Grid.Column="3" Width="24" Height="24" VerticalAlignment="Top" Margin="0,3,0,0" Style="{StaticResource IconButton}" FontSize="10" Content="&#xE711;" Opacity="0"
                       IsTabStop="False" Click="OnRemove" ToolTip="Remove task" AutomationProperties.Name="Remove task" />
             </Grid>
             <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                <Setter TargetName="Remove" Property="IsEnabled" Value="False" />
+                <Setter TargetName="Remove" Property="Visibility" Value="Hidden" />
+                <Setter TargetName="Grip" Property="IsEnabled" Value="False" />
+                <Setter TargetName="GripIcon" Property="Visibility" Value="Hidden" />
+              </DataTrigger>
               <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                 <Setter TargetName="GripIcon" Property="Opacity" Value="1" />
                 <Setter TargetName="Remove" Property="Opacity" Value="1" />

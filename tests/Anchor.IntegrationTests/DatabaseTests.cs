@@ -8,6 +8,7 @@ using Anchor.Infrastructure.Database;
 
 namespace Anchor.IntegrationTests;
 
+[Collection("Database")]
 public sealed class DatabaseTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("anchor-test-").FullName;

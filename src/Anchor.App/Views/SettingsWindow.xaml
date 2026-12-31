@@ -21,7 +21,7 @@
       </Setter>
     </Style>
   </Window.Resources>
-  <TabControl TabStripPlacement="Left" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Nav}">
+  <TabControl x:Name="Tabs" TabStripPlacement="Left" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Nav}">
     <TabControl.Template>
       <ControlTemplate TargetType="TabControl">
         <DockPanel>
@@ -72,6 +72,35 @@
       </StackPanel></ScrollViewer>
     </TabItem>
 
+    <TabItem Header="Handwriting">
+      <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+        <TextBlock FontWeight="SemiBold" Text="New notes" />
+        <TextBlock Style="{StaticResource Note}" Text="These apply to notes you create from now on. Change an existing note from its own menu." />
+        <TextBlock Style="{StaticResource Label}" Text="Input mode" />
+        <ComboBox x:Name="InkMode" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Input mode of new notes" />
+        <TextBlock Style="{StaticResource Label}" Text="Paper" />
+        <ComboBox x:Name="InkPaper" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Paper of new notes" />
+        <TextBlock x:Name="InkSpacingLabel" Style="{StaticResource Label}" />
+        <Slider x:Name="InkSpacing" Width="240" HorizontalAlignment="Left" Minimum="12" Maximum="80" TickFrequency="2" SmallChange="2" LargeChange="8" IsSnapToTickEnabled="True" AutomationProperties.Name="Line spacing of new notes" />
+        <TextBlock Margin="0,24,0,0" FontWeight="SemiBold" Text="Drawing" />
+        <c:ToggleBox x:Name="InkFinger" Content="Draw with a finger" Margin="0,8,0,0" />
+        <c:ToggleBox x:Name="InkPenOnly" Content="Draw only with a pen" Margin="0,8,0,0" />
+        <TextBlock Style="{StaticResource Note}" Text="A finger that does not draw scrolls the note." />
+        <c:ToggleBox x:Name="InkPressure" Content="Thicker lines when the pen is pressed harder" Margin="0,8,0,0" />
+        <c:ToggleBox x:Name="InkZoom" Content="Zoom with two fingers, or Ctrl and the mouse wheel" Margin="0,8,0,0" />
+        <c:ToggleBox x:Name="InkContinue" Content="Go on typing below a drawing" Margin="0,8,0,0" />
+        <TextBlock Margin="0,24,0,0" FontWeight="SemiBold" Text="Pen" />
+        <TextBlock Style="{StaticResource Label}" Text="Colour" />
+        <ComboBox x:Name="InkColor" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Pen colour" />
+        <TextBlock x:Name="InkSizeLabel" Style="{StaticResource Label}" />
+        <Slider x:Name="InkSize" Width="240" HorizontalAlignment="Left" Minimum="0.5" Maximum="24" TickFrequency="0.5" SmallChange="0.5" LargeChange="2" IsSnapToTickEnabled="True" AutomationProperties.Name="Pen thickness" />
+        <c:ToggleBox x:Name="InkRemember" Content="Remember the last tool, colours and sizes" Margin="0,12,0,0" />
+        <TextBlock Style="{StaticResource Note}" Text="Otherwise every start of Anchor begins with the pen above." />
+        <Button Content="Reset handwriting preferences" HorizontalAlignment="Left" Margin="0,24,0,0" Click="OnResetInk" />
+        <TextBlock Style="{StaticResource Note}" Text="Your notes and what is written in them do not change." />
+      </StackPanel></ScrollViewer>
+    </TabItem>
+
     <TabItem Header="Pinning">
       <ScrollViewer Style="{StaticResource Page}"><StackPanel>
         <TextBlock Style="{StaticResource Label}" Margin="0,0,0,6" Text="New notes are" />
@@ -96,7 +125,7 @@
           <Button Content="Back up now…" Click="OnBackup" /><Button Content="Restore…" Margin="8,0,0,0" Click="OnRestore" />
         </StackPanel>
         <TextBlock Margin="0,24,0,0" FontWeight="SemiBold" Text="Export all notes" />
-        <TextBlock Style="{StaticResource Note}" Text="One file per note. Markdown keeps bold, italic and checkboxes. Plain text keeps only the words and checkboxes." />
+        <TextBlock Style="{StaticResource Note}" Text="One file per note. Markdown keeps bold, italic and checkboxes. Plain text keeps only the words and checkboxes. Handwriting is saved as a picture beside the file." />
         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
           <Button Content="Markdown…" Click="OnExportMarkdown" /><Button Content="Plain text…" Margin="8,0,0,0" Click="OnExportText" />
         </StackPanel>

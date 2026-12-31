@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Anchor.App.Controls;
@@ -18,12 +19,18 @@ public partial class ChecklistView : UserControl, INoteBody
     private TaskViewModel? _dragging;
     private Point _dragStart;
     private long _lastScroll;
+    private readonly Dictionary<(Guid, int), TextPointer> _held = []; // characters with ink, followed by WPF itself while the text is edited
 
     public ChecklistView()
     {
         InitializeComponent();
         _typing = new TypingTimer(Flush);
     }
+
+    public static readonly DependencyProperty IsReadOnlyProperty = DependencyProperty.Register(nameof(IsReadOnly), typeof(bool), typeof(ChecklistView));
+
+    /// <summary>The text of the tasks cannot be typed in. They can still be ticked.</summary>
+    public bool IsReadOnly { get => (bool)GetValue(IsReadOnlyProperty); set => SetValue(IsReadOnlyProperty, value); }
 
     public NoteTextBox? Editor => Keyboard.FocusedElement as TaskTextBox;
 
@@ -60,6 +67,7 @@ public partial class ChecklistView : UserControl, INoteBody
     {
         if (!_typing.IsDirty) return;
         _typing.Clear();
+        _held.Clear();
         var box = _edited;
         _edited = null;
         if (_note is null || box?.Task is null) return;
@@ -82,7 +90,7 @@ public partial class ChecklistView : UserControl, INoteBody
 
     private void OnTaskKey(object sender, KeyEventArgs e)
     {
-        if (_note is null || sender is not TaskTextBox { Task: { } task } box) return;
+        if (_note is null || IsReadOnly || sender is not TaskTextBox { Task: { } task } box) return;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var (empty, at, end) = (box.Selection.IsEmpty, box.CaretOffset, BlockText.OffsetIn(box.Line, box.Line.ContentEnd));
         var index = _note.Tasks.IndexOf(task);
@@ -113,6 +121,7 @@ public partial class ChecklistView : UserControl, INoteBody
     private void OnReset(CaretPosition? caret)
     {
         _typing.Clear();
+        _held.Clear();
         _edited = null;
         if (caret is not null && _note is { IsChecklist: true } && IsKeyboardFocusWithin) FocusAt(caret);
     }
@@ -149,6 +158,82 @@ public partial class ChecklistView : UserControl, INoteBody
         return null;
     }
 
+    // ---- For handwriting ----
+
+    public IEnumerable<(Guid Id, bool Shown, bool Solid)> Lines
+    {
+        get
+        {
+            var shown = _note!.Tasks.Select(t => t.Id).ToHashSet();
+            return _note.Note.Document.Blocks.Select(b => (b.Id, shown.Contains(b.Id), true));
+        }
+    }
+
+    public double BlankHeight => 0; // blank lines are hidden here
+
+    private TaskTextBox? Shown(Guid id) =>
+        _note?.Tasks.FirstOrDefault(t => t.Id == id) is { } task && List.ItemContainerGenerator.ContainerFromItem(task) is { } row ? Descendant<TaskTextBox>(row) : null;
+
+    private Vector PlaceOf(TaskTextBox box) => (Vector)box.TranslatePoint(default, this);
+
+    public IReadOnlyList<TextRow> Rows(double top, double bottom)
+    {
+        var rows = new List<TextRow>();
+        foreach (var task in _note!.Tasks)
+        {
+            if (task.Block.IsBlank || Shown(task.Id) is not { } box) continue;
+            var at = PlaceOf(box);
+            if (at.Y + box.ActualHeight < top) rows.Clear(); // only the nearest one above is needed
+            rows.AddRange(BlockText.Rows(box.Line, task.Id).Select(r => r with { Top = r.Top + at.Y, Bottom = r.Bottom + at.Y, Left = r.Left + at.X, Right = r.Right + at.X }));
+            if (at.Y > bottom) break;
+        }
+        return rows;
+    }
+
+    public int CharacterAt(TextRow row, double x) =>
+        Shown(row.Block) is { } box && box.GetPositionFromPoint(new Point(x, (row.Top + row.Bottom) / 2) - PlaceOf(box), true) is { } at ? BlockText.OffsetIn(box.Line, at) : 0;
+
+    public IReadOnlyList<Point?> Places(IReadOnlyList<InkAnchor> anchors)
+    {
+        var boxes = new Dictionary<Guid, TaskTextBox>();
+        foreach (var t in _note!.Tasks) if (List.ItemContainerGenerator.ContainerFromItem(t) is { } row && Descendant<TaskTextBox>(row) is { } box) boxes[t.Id] = box;
+        var bottoms = new Dictionary<Guid, double>();
+        var bottom = 0.0;
+        foreach (var b in _note.Note.Document.Blocks) bottoms[b.Id] = bottom = boxes.TryGetValue(b.Id, out var box) ? PlaceOf(box).Y + box.ActualHeight : bottom;
+        return [.. anchors.Select(a =>
+        {
+            if (a.IsDrawing) return a.Block == Guid.Empty ? new Point() : bottoms.TryGetValue(a.Block, out var y) ? new Point(0, y) : null;
+            if (!boxes.TryGetValue(a.Block, out var box)) return (Point?)null;
+            if (!_held.TryGetValue((a.Block, a.Offset), out var at) || !at.IsInSameDocument(box.Document.ContentStart)) _held[(a.Block, a.Offset)] = at = BlockText.PointerAt(box.Line, a.Offset);
+            return at.GetCharacterRect(LogicalDirection.Forward).TopLeft + PlaceOf(box);
+        })];
+    }
+
+    public bool SetSpaces(IReadOnlyDictionary<Guid, double> spaces)
+    {
+        var moved = false;
+        void Set(FrameworkElement e, Thickness margin) { if (e.Margin != margin) { e.Margin = margin; moved = true; } }
+        foreach (var task in _note!.Tasks) if (List.ItemContainerGenerator.ContainerFromItem(task) is FrameworkElement row) Set(row, new Thickness(0, spaces.GetValueOrDefault(task.Id), 0, 0));
+        Set(AddButton, AddButton.Margin with { Top = 2 + spaces.GetValueOrDefault(Guid.Empty) });
+        return moved;
+    }
+
+    public bool ContinueAtEnd(string text)
+    {
+        _note!.AddTask();
+        FocusAt(new CaretPosition(_note.Tasks[^1].Id, 0));
+        if (Editor is not TaskTextBox box) return false;
+        box.CaretPosition.InsertTextInRun(text);
+        box.SetCaret(text.Length);
+        return true;
+    }
+
+    private static ScrollViewer? Ancestor(DependencyObject? e)
+    {
+        while (e is not null and not ScrollViewer) e = VisualTreeHelper.GetParent(e);
+        return e as ScrollViewer;
+    }
+
     // ---- Mouse ----
 
     private static TaskViewModel TaskOf(object sender) => (TaskViewModel)((FrameworkElement)sender).DataContext;
@@ -179,18 +264,21 @@ public partial class ChecklistView : UserControl, INoteBody
         if (_dragging is null || !e.Data.GetDataPresent(typeof(TaskViewModel))) return; // text being dropped is handled by the row
         e.Effects = DragDropEffects.Move;
         e.Handled = true;
-        ScrollAtEdge(e.GetPosition(List).Y);
+        ScrollAtEdge(e);
         var (_, y) = DropTarget(e);
         DropLine.Margin = DropLine.Margin with { Top = Math.Max(0, y - 1) };
         DropLine.Visibility = Visibility.Visible;
     }
 
     /// <summary>Windows repeats the drag-over event about 8 times a second while the mouse is held still: about one task each time, and no faster when it moves.</summary>
-    private void ScrollAtEdge(double y)
+    private void ScrollAtEdge(DragEventArgs e)
     {
         const double edge = 28, step = 36;
-        var by = y < edge ? -step : y > List.ActualHeight - edge ? step : 0;
-        if (by == 0 || Environment.TickCount64 - _lastScroll < 100 || Descendant<ScrollViewer>(List) is not { } scroll) return;
+        // With handwriting, the list is shown whole inside another viewer.
+        if (Environment.TickCount64 - _lastScroll < 100 || (Ancestor(this) ?? Descendant<ScrollViewer>(List)) is not { } scroll) return;
+        var y = e.GetPosition(scroll).Y;
+        var by = y < edge ? -step : y > scroll.ActualHeight - edge ? step : 0;
+        if (by == 0) return;
         _lastScroll = Environment.TickCount64;
         scroll.ScrollToVerticalOffset(scroll.VerticalOffset + by);
     }

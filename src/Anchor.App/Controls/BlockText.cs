@@ -153,6 +153,38 @@ public static class BlockText
         static string Letters(string s) => string.Concat(s.Where(c => !char.IsWhiteSpace(c) && c != '\u00A0'));
     }
 
+    // ---- Where the text is, for handwriting ----
+
+    /// <summary>
+    /// Gives every paragraph an ID of its own at once. Enter leaves two paragraphs with one ID; as in <see cref="NoteDocument"/>, the first
+    /// piece with text keeps it.
+    /// </summary>
+    public static void Separate(FlowDocument source)
+    {
+        var owners = new Dictionary<Guid, Paragraph>();
+        foreach (var p in source.Blocks.OfType<Paragraph>())
+        {
+            if (p.Tag is not Guid id || id == Guid.Empty) { p.Tag = Guid.NewGuid(); continue; }
+            if (owners.TryAdd(id, p)) continue;
+            if (IsBlank(owners[id]) && !IsBlank(p)) { owners[id].Tag = Guid.NewGuid(); owners[id] = p; } else p.Tag = Guid.NewGuid();
+        }
+    }
+
+    public static bool IsBlank(Paragraph p) => p.Inlines.All(i => i is Run r && string.IsNullOrWhiteSpace(r.Text));
+
+    /// <summary>The lines of a paragraph as they are wrapped now, in the units of the text box it is in.</summary>
+    public static IEnumerable<TextRow> Rows(Paragraph p, Guid id)
+    {
+        for (var start = p.ContentStart.GetInsertionPosition(LogicalDirection.Forward); start is not null;)
+        {
+            var next = start.GetLineStartPosition(1, out var moved);
+            if (moved == 0 || next is null || next.CompareTo(p.ContentEnd) >= 0) next = null;
+            var (left, right) = (start.GetCharacterRect(LogicalDirection.Forward), (next ?? p.ContentEnd).GetCharacterRect(LogicalDirection.Backward));
+            yield return new(id, left.Top, left.Bottom, left.Left, right.Right);
+            start = next;
+        }
+    }
+
     // ---- Caret positions as text offsets ----
 
     public static int OffsetIn(Paragraph p, TextPointer pointer) => new TextRange(p.ContentStart, pointer).Text.Length;

@@ -8,6 +8,8 @@ erDiagram
     Notes ||--o{ WindowStates : "one place per pin mode"
     Notes ||--o| PinningStates : ""
     Notes ||--o| NotePreferences : ""
+    Notes ||--o| NoteInput : "input mode, paper"
+    Notes ||--o{ InkStrokes : "handwriting"
     AppSettings { text Key text Value }
 ```
 
@@ -18,6 +20,8 @@ erDiagram
 | `WindowStates` | Position and size for each pin mode, relative to a monitor |
 | `PinningStates` | Mode, lock, offset from the target, target program's file name |
 | `NotePreferences` | Colour, text size, transparency, compact, frosted |
+| `NoteInput` | Input mode and paper. Plain typed notes have no row (since schema 2) |
+| `InkStrokes` | Every handwritten stroke: look, place, and what it holds on to (since schema 2) |
 | `AppSettings` | Preferences as key and value |
 
 `Blocks` is the only place that holds note text. Both modes show the same rows, so there is never a second copy to disagree with. Deleting a note removes its rows in the other tables through foreign keys.
@@ -29,6 +33,11 @@ A **transaction** is a group of changes that happens completely or not at all. E
 
 ## Schema versions
 `PRAGMA user_version` holds the version. `NotesDatabase.Migrations` lists the upgrades in order; each runs in a transaction, after an automatic safety backup. A file from a *newer* Anchor is refused and left untouched. `PRAGMA application_id` marks the file as Anchor's, so an unrelated database cannot be restored by accident. A backup chosen in Settings is restored only if its tables are exactly the ones Anchor makes, and a notes file with triggers, views or virtual tables is refused: such rules could silently change what is saved.
+
+| Schema | Since | Change |
+|---|---|---|
+| 1 | 1.0.0 | First |
+| 2 | 1.1.0 | `NoteInput` and `InkStrokes` added, nothing else changed. Format: [anchor-ink/data-format.md](anchor-ink/data-format.md) |
 
 ## Notes from Stickly
 Anchor was called Stickly until 2026-12-23. When `anchor.db` does not exist and `stickly.db` does, the first start brings the notes over (`LegacyData`, called from `App.BringOldNotes`):
@@ -42,7 +51,7 @@ The old files are only read, never changed or deleted. An existing `anchor.db` i
 
 The Store version does the same at its first start with `%LocalAppData%\Anchor\anchor.db`, or with Stickly's notes if there is no installed Anchor.
 
-The schema and `application_id` did not change, and Settings can restore `.sticklybackup` files.
+The name change did not touch the schema or `application_id`, and Settings can restore `.sticklybackup` files.
 
 ## Backup and restore
 - Backups use SQLite's online backup, never a plain file copy, because the newest changes may still be in the `-wal` file. Each backup is checked before it gets its final name.

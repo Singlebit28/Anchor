@@ -316,6 +316,64 @@ public sealed class ProcessTests : IDisposable
         Assert.Equal("new", Assert.Single(new SqliteNoteStore(new NotesDatabase(safety)).LoadNotes()).Title);
     }
 
+    /// <summary>The published 1.0.x makes the notes, this version upgrades them, and the old one must then leave them alone.</summary>
+    [OldVersion]
+    public async Task Notes_of_the_published_version_are_upgraded_and_it_refuses_the_new_file()
+    {
+        var old = Environment.GetEnvironmentVariable("ANCHOR_OLD_EXE")!;
+        var file = Path.Combine(Data, "anchor.db");
+        string Rows(string sql, string? path = null)
+        {
+            using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path ?? file};Pooling=False"); c.Open();
+            using var k = c.CreateCommand(); k.CommandText = sql;
+            using var r = k.ExecuteReader();
+            var all = new StringBuilder();
+            while (r.Read()) { for (var i = 0; i < r.FieldCount; i++) all.Append(r.GetValue(i)).Append('|'); all.Append('\n'); }
+            return all.ToString();
+        }
+        async Task Leave(Process p) { SignOut(p); if (!p.WaitForExit(3000)) p.Kill(); await p.WaitForExitAsync(); }
+
+        var p = Start(old, "--data-dir", Data);
+        await SetTitle(p, "typed in the old version");
+        Assert.True(await Ui.Until(() => Rows("SELECT Title FROM Notes").Contains("typed in the old version"), 3000));
+        await Leave(p);
+        Assert.Equal("1|\n", Rows("PRAGMA user_version"));
+        Rows($"""
+            INSERT INTO Notes SELECT '{Guid.NewGuid():N}', 'list', 1, 1, CreatedUtc, ModifiedUtc, NULL, 0 FROM Notes;
+            INSERT INTO Blocks SELECT Id, 0, '{Guid.NewGuid():N}', 'done', '0,4,1', 1, 0 FROM Notes WHERE Title = 'list';
+            INSERT INTO Blocks SELECT Id, 1, '{Guid.NewGuid():N}', '', '', 0, 1 FROM Notes WHERE Title = 'list';
+            INSERT INTO Blocks SELECT Id, 2, '{Guid.NewGuid():N}', 'open', '', 0, 0 FROM Notes WHERE Title = 'list';
+            INSERT INTO NotePreferences SELECT Id, 3, 18, 0.8, 1, 0 FROM Notes WHERE Title = 'list';
+            """);
+        p = Start(old, "--data-dir", Data); // the old version accepts these rows as its own
+        await Find(p, "Note title");
+        await Leave(p);
+
+        const string content = "SELECT * FROM (SELECT Id, Title, Kind, HideCompleted, CreatedUtc, ModifiedUtc, DeletedUtc FROM Notes ORDER BY Id); ";
+        string[] all = [content, "SELECT * FROM Blocks ORDER BY NoteId, Position", "SELECT * FROM NotePreferences ORDER BY NoteId", "SELECT * FROM PinningStates ORDER BY NoteId"];
+        var before = all.Select(q => Rows(q)).ToList();
+        p = Start();
+        await Find(p, "Note title");
+        await Leave(p);
+        Assert.Equal("2|\n", Rows("PRAGMA user_version"));
+        Assert.Equal(before, all.Select(q => Rows(q)));
+        var safety = Assert.Single(Directory.GetFiles(Path.Combine(Data, "backups"), "before-upgrade-*" + BackupService.Extension));
+        Assert.Equal("1|\n", Rows("PRAGMA user_version", safety));
+        Assert.Equal(before, all.Select(q => Rows(q, safety)));
+
+        var store = new SqliteNoteStore(new NotesDatabase(file));
+        var note = store.LoadNotes().Single(n => n.Title == "list");
+        store.Save([note with { Input = InputMode.Both, Ink = InkDocument.Loaded([new InkStroke(Guid.NewGuid(), InkKind.Pen, 0, 2, [InkPoint.At(10, 10, 0.5), InkPoint.At(90, 40, 0.5)])]) }]);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        var bytes = File.ReadAllBytes(file);
+        p = Start(old, "--data-dir", Data);
+        await Find(p, "These notes need a newer Anchor");
+        await Invoke(p, "Close");
+        Assert.True(p.WaitForExit(5000));
+        Assert.Equal(bytes, File.ReadAllBytes(file));
+        Assert.Single(new SqliteNoteStore(new NotesDatabase(file)).LoadInk(note.Id).Strokes);
+    }
+
     [Fact]
     public async Task Ticks_made_by_a_screen_reader_are_stored()
     {
@@ -540,4 +598,10 @@ public sealed class ProcessTests : IDisposable
     [DllImport("user32")] private static extern uint GetWindowThreadProcessId(nint h, out int pid);
     [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(nint h, StringBuilder s, int n);
     [DllImport("user32", CharSet = CharSet.Unicode)] private static extern uint RegisterWindowMessageW(string s);
+}
+
+/// <summary>Reports the test as skipped, not passed, without a published older version.</summary>
+sealed class OldVersionAttribute : FactAttribute
+{
+    public OldVersionAttribute() { if (Environment.GetEnvironmentVariable("ANCHOR_OLD_EXE") is null) Skip = "Set ANCHOR_OLD_EXE to a published Anchor 1.0.x."; }
 }

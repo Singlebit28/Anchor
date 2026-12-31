@@ -123,6 +123,11 @@ At text size 10 to 12 the remove button makes one-line rows up to 4 units taller
 | High contrast | Every colour resolves to a Windows system colour; appearance Requires Manual Verification |
 | Real Win+D, Explorer restart, second monitor, other scaling, sleep, Windows restart, Alt+Tab list | Requires Manual Verification (MV-1 to MV-5) |
 
+## Anchor Ink (2026-12-31, version 1.1.0)
+Results, what is simulated, and the manual list INK-1 to INK-12: [anchor-ink/testing.md](anchor-ink/testing.md). Measurements: [anchor-ink/performance.md](anchor-ink/performance.md). Real touch, pen and palm: **Requires Manual Verification.**
+
+`ANCHOR_OLD_EXE` points one more test at a published 1.0.x: it makes notes with it, upgrades them, and checks that the old program refuses the new file.
+
 ## Measurements (published build, same PC)
 
 | | Target | 1 note | 10 notes | 25 notes | 1 open, 100 stored | 1 note of 5000 lines |

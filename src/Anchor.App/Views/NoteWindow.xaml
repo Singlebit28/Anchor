@@ -3,13 +3,14 @@
         Title="{Binding DisplayTitle, Mode=OneWay}" FontFamily="{StaticResource TextFont}" FontSize="{StaticResource FontBody}" Foreground="{DynamicResource TextPrimary}">
   <Grid x:Name="Root">
     <Grid.RowDefinitions>
-      <RowDefinition x:Name="HeaderRow" Height="36" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+      <RowDefinition x:Name="HeaderRow" Height="36" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- Header: everything that is not a control drags the window. -->
     <DockPanel x:Name="Header" Margin="12,0,4,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
         <TextBlock x:Name="LockIcon" Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,4,0" Foreground="{DynamicResource TextSecondary}" ToolTip="Position locked" AutomationProperties.Name="Position locked" />
+        <ToggleButton x:Name="ToolsButton" Style="{StaticResource IconButton}" Click="OnToolsToggle" Content="&#xEE56;" IsChecked="True" Visibility="Collapsed" ToolTip="Drawing tools" AutomationProperties.Name="Drawing tools" />
         <Button x:Name="PinButton" Style="{StaticResource IconButton}" Click="OnPinMenu" />
         <Button x:Name="MoreButton" Style="{StaticResource IconButton}" Click="OnMoreMenu" Content="&#xE712;" ToolTip="More options" AutomationProperties.Name="More options" />
         <Button x:Name="CloseButton" Style="{StaticResource IconButton}" Click="OnClose" Content="&#xE8BB;" FontSize="10" ToolTip="Close note (Ctrl+W)" AutomationProperties.Name="Close note" />
@@ -42,7 +43,10 @@
 
     <ContentControl x:Name="BodyHost" Grid.Row="3" Focusable="False" IsTabStop="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 
-    <DockPanel x:Name="Footer" Grid.Row="4" Height="34" Margin="6,0,6,2">
+    <!-- Drawing tools, made only for a note that is written on by hand. -->
+    <ContentControl x:Name="ToolsHost" Grid.Row="4" Focusable="False" IsTabStop="False" HorizontalContentAlignment="Stretch" />
+
+    <DockPanel x:Name="Footer" Grid.Row="5" Height="34" Margin="6,0,6,2">
       <Button Style="{StaticResource IconButton}" Content="&#xE710;" Click="OnNew" ToolTip="New note (Ctrl+N)" AutomationProperties.Name="New note" />
       <Button x:Name="ModeButton" Style="{StaticResource IconButton}" Click="OnToggleMode" />
       <TextBlock x:Name="Progress" DockPanel.Dock="Right" Margin="0,0,6,0" Text="{Binding ProgressText, Mode=OneWay}" Style="{StaticResource Caption}" VerticalAlignment="Center" />

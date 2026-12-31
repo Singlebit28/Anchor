@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Anchor.App.ViewModels;
@@ -13,6 +14,8 @@ using Anchor.Windows.Display;
 using Anchor.Windows.Pinning;
 
 namespace Anchor.App.Services;
+
+public enum ExportKind { Text, Markdown, Png, Pdf }
 
 /// <summary>All notes and their windows. Every action a user can take on a note as a whole starts here.</summary>
 public sealed class Workspace
@@ -65,7 +68,7 @@ public sealed class Workspace
         var note = new Note
         {
             Id = Guid.NewGuid(), Created = now, Modified = now, IsOpen = true,
-            Appearance = s.DefaultAppearance, Pin = new PinSettings(Locked: s.DefaultLocked),
+            Input = s.Ink.DefaultMode, Paper = s.Ink.DefaultPaper, Appearance = s.DefaultAppearance, Pin = new PinSettings(Locked: s.DefaultLocked),
         }.WithKind(kind ?? s.DefaultKind);
         var vm = new NoteViewModel(note);
         Add(vm);
@@ -81,6 +84,7 @@ public sealed class Workspace
         if (vm.IsDeleted) return;
         if (!_windows.TryGetValue(vm.Id, out var window))
         {
+            EnsureInk(vm);
             window = _windows[vm.Id] = new NoteWindow(vm, this, Theme, _pinning);
             window.Reveal(activate);
             window.RestorePin();
@@ -88,6 +92,20 @@ public sealed class Workspace
             if (activate) window.Reveal(true); // pinning can briefly hide the window, which drops the focus
         }
         else window.Reveal(activate);
+    }
+
+    /// <summary>The handwriting of closed notes stays in the file. If it cannot be read, the note works without it and the file keeps it.</summary>
+    private void EnsureInk(NoteViewModel vm)
+    {
+        if (vm.Ink.IsLoaded) return;
+        try { vm.SwapInk(_saves.LoadInk(vm.Id)); }
+        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or IOException)
+        {
+            _log.Error("Handwriting could not be read", e);
+            vm.Notice = new Notice("The handwriting in this note could not be read. It is still in the notes file. Close and open the note to try again.", IsError: true);
+            return;
+        }
+        if (vm.Ink.Damaged.Length is > 0 and var n) vm.Notice = new Notice($"{n} damaged {(n == 1 ? "stroke" : "strokes")} of handwriting cannot be shown. The notes file keeps what is left of them.", IsError: true);
     }
 
     public bool IsOpen(NoteViewModel vm) => _windows.ContainsKey(vm.Id);
@@ -103,7 +121,7 @@ public sealed class Workspace
         vm.ForgetHistory();
         vm.Notice = null;
         // A new note closed without ever being written in has nothing to keep.
-        if (!vm.IsDeleted && vm.Note.Document.IsBlank && string.IsNullOrWhiteSpace(vm.Title) && vm.Note.Modified == vm.Note.Created) _ = Forget([vm]);
+        if (!vm.IsDeleted && vm.Note.IsBlank && string.IsNullOrWhiteSpace(vm.Title) && vm.Note.Modified == vm.Note.Created) _ = Forget([vm]);
         else if (vm.Note.IsOpen) vm.Update(vm.Note with { IsOpen = false });
         Changed?.Invoke();
         if (_windows.Count == 0) LastNoteClosed?.Invoke();
@@ -116,11 +134,14 @@ public sealed class Workspace
     public void Duplicate(NoteViewModel source)
     {
         source.Flush();
+        EnsureInk(source);
         var now = DateTimeOffset.UtcNow;
         var n = source.Note;
+        if (!n.Ink.IsLoaded) return; // a copy without its handwriting would look complete; the notice says why
+        var document = n.Document.Duplicate();
         var vm = new NoteViewModel(n with
         {
-            Id = Guid.NewGuid(), Title = n.Title.Length > 0 ? n.Title + " copy" : "", Document = n.Document.Duplicate(), Created = now, Modified = now.AddTicks(1),
+            Id = Guid.NewGuid(), Title = n.Title.Length > 0 ? n.Title + " copy" : "", Document = document, Ink = InkDocument.Loaded(n.Ink.Rebind(n.Document, document).Strokes), Created = now, Modified = now.AddTicks(1),
             Pin = new PinSettings(Locked: n.Pin.Locked), Placements = n.Placements.Clear(), IsOpen = true,
         });
         Add(vm);
@@ -211,8 +232,16 @@ public sealed class Workspace
         if (ReferenceEquals(vm.Notice, saved)) vm.Notice = null; // not a newer message
     }
 
+    /// <summary>Once everything is stored, the handwriting of closed notes can leave memory. Notes change only on this thread, so nothing newer can be lost.</summary>
+    private void ReleaseInk()
+    {
+        if (!_saves.IsIdle) return;
+        foreach (var n in Notes.Where(n => n.Ink is { IsLoaded: true } i && i.Count + i.Damaged.Length > 0 && !_windows.ContainsKey(n.Id))) n.SwapInk(InkDocument.Stored(n.Ink.Count + n.Ink.Damaged.Length));
+    }
+
     private void OnSaveState(SaveState state, Exception? error)
     {
+        if (state == SaveState.Saved) ReleaseInk();
         const string message = "Your latest changes are not saved yet. Anchor keeps trying.";
         if (state == SaveState.Failed)
         {
@@ -238,13 +267,52 @@ public sealed class Workspace
 
     // ---- Export ----
 
-    public void Export(NoteViewModel vm, bool markdown, Window owner)
+    public MenuItem ExportMenu(NoteViewModel vm, Window owner) => Menus.Group("_Export",
+        Menus.Item("Plain _text (.txt)…", () => Export(vm, ExportKind.Text, owner)), Menus.Item("_Markdown (.md)…", () => Export(vm, ExportKind.Markdown, owner)),
+        Menus.Item("_Picture (.png)…", () => Export(vm, ExportKind.Png, owner)), Menus.Item("P_DF (.pdf)…", () => Export(vm, ExportKind.Pdf, owner)));
+
+    private void Export(NoteViewModel vm, ExportKind kind, Window owner)
     {
         vm.Flush();
-        var ext = markdown ? ".md" : ".txt";
-        var dialog = new SaveFileDialog { FileName = NoteExporter.FileName(vm.Note, ext, new HashSet<string>()), DefaultExt = ext, Filter = markdown ? "Markdown|*.md" : "Text|*.txt" };
+        EnsureInk(vm);
+        if (!vm.Ink.IsLoaded) { DialogWindow.Ask(owner, Theme, "The note could not be exported.", vm.Notice?.Text ?? "", "OK"); return; } // never a file that lacks the handwriting without saying so
+        var ink = vm.Ink.Count > 0;
+        if (kind == ExportKind.Text && ink && !DialogWindow.Confirm(owner, Theme, "Plain text cannot hold handwriting", "Only the typed text will be in the file. Choose Picture, PDF or Markdown to keep the handwriting too.", "Export the text")) return;
+        var paper = kind is ExportKind.Png or ExportKind.Pdf && vm.Note.Paper.Style != PaperStyle.Blank ? DialogWindow.Ask(owner, Theme, "Include the paper lines?", "The handwriting and the text are exported either way.", "With lines", "Without lines", "Cancel") : 1;
+        if (paper is 2 or -1) return;
+        var (ext, filter) = kind switch { ExportKind.Markdown => (".md", "Markdown|*.md"), ExportKind.Png => (".png", "Picture|*.png"), ExportKind.Pdf => (".pdf", "PDF|*.pdf"), _ => (".txt", "Text|*.txt") };
+        var dialog = new SaveFileDialog { FileName = NoteExporter.FileName(vm.Note, ext, new HashSet<string>()), DefaultExt = ext, Filter = filter };
         if (dialog.ShowDialog(owner) != true) return;
-        TryFile(owner, "The note could not be exported.", () => File.WriteAllText(dialog.FileName, markdown ? NoteExporter.ToMarkdown(vm.Note) : NoteExporter.ToText(vm.Note)));
+        TryFile(owner, "The note could not be exported.", () => Write(vm.Note, kind, dialog.FileName, paper == 0));
+        ReleaseInk();
+    }
+
+    /// <summary>Markdown keeps handwriting as a picture of the whole note beside the file. Returns the number of files.</summary>
+    internal int Write(Note note, ExportKind kind, string path, bool paper)
+    {
+        switch (kind)
+        {
+            case ExportKind.Png: return InkExport.SavePng(note, Settings, path, paper).Count;
+            case ExportKind.Pdf: InkExport.SavePdf(note, Settings, path, paper); return 1;
+            case ExportKind.Text: File.WriteAllText(path, NoteExporter.ToText(note)); return 1;
+        }
+        var text = NoteExporter.ToMarkdown(note);
+        IReadOnlyList<string> pictures = [];
+        if (note.Ink.Count > 0)
+        {
+            pictures = InkExport.SavePng(note, Settings, PictureFor(path), paper: true);
+            text += "\r\n" + string.Concat(pictures.Select(p => $"![Handwriting](<{Path.GetFileName(p)}>)\r\n"));
+        }
+        File.WriteAllText(path, text);
+        return 1 + pictures.Count;
+    }
+
+    /// <summary>A name for a picture beside an exported file that no other file has. The user did not choose it, so it must not replace anything.</summary>
+    private static string PictureFor(string path)
+    {
+        var picture = Path.ChangeExtension(path, ".png");
+        for (var i = 2; File.Exists(picture); i++) picture = Path.ChangeExtension(path, null) + $" ({i}).png";
+        return picture;
     }
 
     /// <summary>Exports every note that is not in the Trash into a new folder, so existing files are never overwritten.</summary>
@@ -255,17 +323,23 @@ public sealed class Workspace
         if (dialog.ShowDialog(owner) != true) return;
         var folder = Path.Combine(dialog.FolderName, $"Anchor export {DateTime.Now:yyyy-MM-dd HHmmss}");
         var count = 0;
-        if (!TryFile(owner, "The notes could not be exported.", () =>
-        {
-            Directory.CreateDirectory(folder);
-            var taken = new HashSet<string>();
-            foreach (var n in Notes.Where(n => !n.IsDeleted).Select(n => n.Note))
-            {
-                File.WriteAllText(Path.Combine(folder, NoteExporter.FileName(n, markdown ? ".md" : ".txt", taken)), markdown ? NoteExporter.ToMarkdown(n) : NoteExporter.ToText(n));
-                count++;
-            }
-        })) return;
+        if (!TryFile(owner, "The notes could not be exported.", () => count = WriteAll(folder, markdown))) return;
         DialogWindow.Ask(owner, Theme, $"Exported {count} notes", folder, "OK");
+    }
+
+    /// <returns>The number of notes.</returns>
+    internal int WriteAll(string folder, bool markdown)
+    {
+        Directory.CreateDirectory(folder);
+        var (taken, count) = (new HashSet<string>(), 0);
+        foreach (var n in Notes.Where(n => !n.IsDeleted).Select(n => n.Ink.IsLoaded ? n.Note : n.Note with { Ink = _saves.LoadInk(n.Id) }))
+        {
+            var path = Path.Combine(folder, NoteExporter.FileName(n, markdown ? ".md" : ".txt", taken));
+            Write(n, markdown ? ExportKind.Markdown : ExportKind.Text, path, true);
+            if (!markdown && n.Ink.Count > 0) Write(n, ExportKind.Png, PictureFor(path), true); // text cannot hold handwriting, so nothing is left out in silence
+            count++;
+        }
+        return count;
     }
 
     public bool TryFile(Window? owner, string failure, Action action)
@@ -288,9 +362,11 @@ public sealed class Workspace
         Front(_manager);
     }
 
-    public void ShowSettings()
+    /// <param name="tab">The heading of the page to open on.</param>
+    public void ShowSettings(string? tab = null)
     {
         if (_settingsWindow is null) { _settingsWindow = ((App)Application.Current).CreateSettingsWindow(); _settingsWindow.Closed += (_, _) => _settingsWindow = null; }
+        if (tab is not null) _settingsWindow.ShowTab(tab);
         Front(_settingsWindow);
     }
 

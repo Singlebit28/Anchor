@@ -17,6 +17,28 @@ Press the tick button at the bottom, or Ctrl+Shift+L. Each line becomes a task; 
 
 Hide or clear completed tasks from the **⋯** menu. Clearing can be undone.
 
+## Handwriting
+Choose **⋯ → Input mode**. Each note remembers its own.
+
+- **Note.** For typing. What you drew before is still shown.
+- **Notepad.** For drawing, with a finger, a pen or the mouse. Typed text stays, but cannot be changed.
+- **Both.** The keyboard types; a finger or pen draws. The mouse places the caret until you click a pen, pencil or highlighter with it, or have drawn with it in Notepad; then it draws. Choose **Text** to use it for the text again.
+
+**Two fingers** scroll. In **Both**, when you type after a drawing, the text goes on below it. To type somewhere else, click there first, or tap there with the **Text** tool.
+
+Drawing tools are at the bottom of the note. Press the chosen tool again for its colour and size. What does not fit is under **⋯** at the end of the row, along with paper, zoom and **Clear handwriting**. The pen button at the top hides the row.
+
+| Tool | |
+|---|---|
+| Eraser | Removes what it touches, or whole strokes. It never erases typed text. The other end of a pen works too |
+| Select handwriting | Draw around ink, then drag it, pull a corner to resize it, or use the buttons beside it |
+| Straight line | Hold Shift for every 15° |
+| Ruler | Drag it with one finger, turn it with two, or with the mouse wheel. Lines drawn at its edge are straight. It is never saved |
+
+A mark on words (a circle, an underline) stays with its words when you edit around them. A drawing keeps its own space.
+
+If you mostly write with a pen, turn on **Settings → Handwriting → Draw only with a pen**. A finger then scrolls. Defaults for new notes are there too.
+
 ## Pinning
 Press the pin button, or Ctrl+P.
 
@@ -40,7 +62,7 @@ Anchor makes a backup every day and keeps the last seven. In **Settings → Data
 
 **Version from the Microsoft Store:** uninstalling it deletes your notes and the automatic backups. First choose **Back up now** and save the backup in another folder, such as Documents.
 
-Markdown export keeps bold, italic and checkboxes, but not underline, which Markdown does not have. Plain text keeps only words and checkboxes. Colours and other looks are never exported; a backup keeps everything.
+Markdown export keeps bold, italic and checkboxes, but not underline, which Markdown does not have. Plain text keeps only words and checkboxes. Neither can hold handwriting: Markdown gets it as a picture beside the file. To keep a note as it looks, choose **⋯ → Export → Picture** or **PDF**. Colours and other looks are exported only as a picture or PDF; a backup keeps everything.
 
 ## Shortcuts
 
@@ -57,6 +79,8 @@ Markdown export keeps bold, italic and checkboxes, but not underline, which Mark
 | Ctrl+W | Close the note |
 | Ctrl+Plus, Ctrl+Minus, Ctrl+0 | Text size |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
+| While handwriting is selected: Ctrl+C, Ctrl+X, Ctrl+D, Delete, arrow keys | Copy, cut, duplicate, delete, move it |
+| Ctrl+V | Paste, also handwriting |
 | F2 | Edit the title |
 | Esc | Close the menu, find bar or message, or the settings and notes list windows |
 

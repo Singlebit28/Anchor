@@ -12,10 +12,12 @@ Sticky notes for Windows 11 that stay where you put them. Write a note, turn it 
 - **Make it yours.** Light and dark themes, seven colours, transparency.
 - **Keep it safe.** A backup every day, and export to text or Markdown.
 
+**New in 1.1.0, not in the download here yet:** handwriting. Draw with a finger, a pen or the mouse, over and below typed text. See [docs/anchor-ink](docs/anchor-ink/overview.md).
+
 ## Get Anchor
 You need Windows 11, 64-bit. Nothing else has to be installed, and you do not need administrator rights.
 
-1. Open [Releases](../../releases) and download `Anchor-Portable-1.0.4.zip`.
+1. Open [Releases](../../releases) and download the newest `Anchor-Portable-….zip`.
 2. Right-click the file and choose **Extract All**. Pick a normal folder such as Documents, not Program Files.
 3. Open the new folder and run `Anchor.exe`.
 
@@ -44,6 +46,7 @@ Found a fault or have an idea? Open an [issue](../../issues), without private no
 - **Not encrypted.** Anyone who can use your Windows account can read the notes. See [PRIVACY.md](PRIVACY.md).
 - Windows of programs running as administrator cannot be chosen for pinning.
 - A note attached to a window lets go when that window closes, or when Anchor restarts. Choose the window again from the note.
+- Handwriting was tested with simulated touch and pen input, not yet with a real finger or pen.
 - Emoji are drawn in one colour (a limit of WPF).
 - Not yet checked by a person: the real Win+D, an Explorer restart, a second monitor, display scaling other than 125%, sleep and Windows restart, high contrast. Anchor is built for these, and stand-ins for the first two pass.
 - One open note uses about 96 MB of memory, above the original 50 MB target. See the measurements in [docs/testing.md](docs/testing.md).

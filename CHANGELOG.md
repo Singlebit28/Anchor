@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (not published)
+- **Handwriting.** Each note has an input mode in the **⋯** menu: **Note** (type, as before), **Notepad** (draw with a finger, a pen or the mouse) or **Both** (type and draw in the same note). Changing it never loses anything.
+- In **Both**, typing after a drawing goes on below it by itself. Marks on text, such as circles and underlines, move nothing and stay with their words.
+- Pen, pencil, highlighter, eraser, lasso, straight line, ruler, colours and sizes, five kinds of paper, zoom. One undo history for text and ink.
+- Export as a picture (PNG) or PDF. Markdown export saves handwriting as a picture beside the file; plain text says that it cannot hold it.
+- Settings → **Handwriting**.
+- The notes file gets a new format. Anchor makes a backup first. Older versions refuse the new file instead of damaging it.
+
 ## 1.0.4 (not published)
 - A note pinned to a Chrome or Edge window stays in front when you click inside that window. It used to drop behind it.
 

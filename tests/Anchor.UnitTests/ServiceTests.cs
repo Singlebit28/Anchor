@@ -9,10 +9,10 @@ public class UndoTests
     public void Undo_and_redo_cross_a_mode_conversion()
     {
         var text = NoteDocument.FromText("a\n\nb");
-        var h = new UndoHistory(new(text, NoteKind.Text, null));
+        var h = new UndoHistory(new(text, NoteKind.Text, null, InkDocument.Empty));
         var list = text.ForChecklist();
-        Assert.True(h.Commit(new(list, NoteKind.Checklist, null)));
-        Assert.True(h.Commit(new(list.SetDone(list.Blocks[0].Id, true), NoteKind.Checklist, null)));
+        Assert.True(h.Commit(new(list, NoteKind.Checklist, null, InkDocument.Empty)));
+        Assert.True(h.Commit(new(list.SetDone(list.Blocks[0].Id, true), NoteKind.Checklist, null, InkDocument.Empty)));
         Assert.False(h.Undo()!.Document.Blocks[0].Done);
         var first = h.Undo()!;
         Assert.Equal((NoteKind.Text, "a\n\nb"), (first.Kind, first.Document.ToPlainText()));
@@ -26,12 +26,12 @@ public class UndoTests
     public void Unchanged_content_adds_no_step_and_a_new_edit_clears_redo()
     {
         var a = NoteDocument.FromText("a");
-        var h = new UndoHistory(new(a, NoteKind.Text, null));
-        Assert.False(h.Commit(new(new NoteDocument(a.Blocks), NoteKind.Text, new(a.Blocks[0].Id, 1))));
+        var h = new UndoHistory(new(a, NoteKind.Text, null, InkDocument.Empty));
+        Assert.False(h.Commit(new(new NoteDocument(a.Blocks), NoteKind.Text, new(a.Blocks[0].Id, 1), InkDocument.Empty)));
         Assert.False(h.CanUndo);
-        h.Commit(new(NoteDocument.FromText("b"), NoteKind.Text, null));
+        h.Commit(new(NoteDocument.FromText("b"), NoteKind.Text, null, InkDocument.Empty));
         h.Undo();
-        h.Commit(new(NoteDocument.FromText("c"), NoteKind.Text, null));
+        h.Commit(new(NoteDocument.FromText("c"), NoteKind.Text, null, InkDocument.Empty));
         Assert.False(h.CanRedo);
     }
 }
@@ -84,6 +84,7 @@ public class SaveQueueTests
         public int Failures;
         public int Concurrent, MaxConcurrent;
         public IReadOnlyList<Note> LoadNotes() => [.. Rows.Values];
+        public InkDocument LoadInk(Guid note) => Rows[note].Ink;
         public void Save(IReadOnlyCollection<Note> notes)
         {
             MaxConcurrent = Math.Max(MaxConcurrent, Interlocked.Increment(ref Concurrent));

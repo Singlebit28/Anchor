@@ -77,10 +77,10 @@ public class GalleryTests
             picker.Windows.ItemsSource = new[] { ("Weekend plans", "Chrome"), ("Report.docx", "Word"), ("Anchor, a window with a title that is much too long to fit on one line", "Visual Studio Code") }
                 .Select(x => new WindowPickerWindow.Entry(null!, x.Item1, x.Item2, null)).ToList();
             picker.Windows.SelectedIndex = 0;
-            await AppHost.Shot($"{t}-20-picker");
+            await AppHost.Shot($"{t}-21-picker");
         });
-        await AppHost.During<DialogWindow>(() => { DialogWindow.ConfirmIrreversible(null, app.Workspace.Theme, "Permanently delete “Trip to Puri”?", "This cannot be undone. Automatic backups from earlier days may still contain it.", "Delete permanently"); return Task.CompletedTask; }, _ => AppHost.Shot($"{t}-21-confirm"));
-        await AppHost.During<DialogWindow>(() => { DialogWindow.Prompt(null, app.Workspace.Theme, "Rename note", "Trip to Puri"); return Task.CompletedTask; }, _ => AppHost.Shot($"{t}-22-rename"));
+        await AppHost.During<DialogWindow>(() => { DialogWindow.ConfirmIrreversible(null, app.Workspace.Theme, "Permanently delete “Trip to Puri”?", "This cannot be undone. Automatic backups from earlier days may still contain it.", "Delete permanently"); return Task.CompletedTask; }, _ => AppHost.Shot($"{t}-22-confirm"));
+        await AppHost.During<DialogWindow>(() => { DialogWindow.Prompt(null, app.Workspace.Theme, "Rename note", "Trip to Puri"); return Task.CompletedTask; }, _ => AppHost.Shot($"{t}-23-rename"));
         app.Workspace.CloseAllWindows();
 
         var settings = new SettingsWindow(app.Workspace, app.Paths, app.Backups, _ => true, true);

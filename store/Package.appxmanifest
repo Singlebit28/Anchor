@@ -22,7 +22,7 @@
   </Resources>
   <Applications>
     <Application Id="Anchor" Executable="Anchor.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Anchor Notes" Description="Notes and checklists that pin to the desktop or to one window" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <uap:VisualElements DisplayName="Anchor Notes" Description="Notes, checklists and handwriting that pin to the desktop or to one window" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
         <uap5:Extension Category="windows.startupTask" Executable="Anchor.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:StartupTask TaskId="AnchorStartup" Enabled="false" DisplayName="Anchor Notes" />

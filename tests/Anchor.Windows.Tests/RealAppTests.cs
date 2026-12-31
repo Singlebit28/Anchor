@@ -103,6 +103,30 @@ public class RealAppTests(ITestOutputHelper output)
         }
         Assert.Equal(0, WinEventHook.ActiveCount);
     });
+
+    [RealApps, MemberData(nameof(Apps))]
+    public Task Writing_on_a_note_attached_to_a_real_app(string app) => AppHost.Run(async host =>
+    {
+        var temp = Directory.CreateTempSubdirectory("anchor-app-").FullName;
+        var command = Command(app, temp)!.Value;
+        if (!File.Exists(command.Exe)) { output.WriteLine($"{app}: not installed, untested"); return; }
+        nint opened = 0;
+        try
+        {
+            opened = await Open(command);
+            Move(opened, 100, 80, 900, 650);
+            await Task.Delay(500);
+            await InkTests.DrawWhileAttached(host, opened, app);
+            output.WriteLine($"{app}: passed");
+        }
+        finally
+        {
+            host.Workspace.CloseAllWindows();
+            if (opened != 0) { Win.PostMessageW(opened, 0x10, 0, 0); await Ui.Until(() => !Win.IsWindow(opened), 6000); }
+            await Task.Delay(800);
+            try { Directory.Delete(temp, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the app may still be closing its files
+        }
+    });
 }
 
 /// <summary>Reports these tests as skipped, not passed, unless the user asked for them.</summary>

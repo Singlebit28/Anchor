@@ -55,6 +55,32 @@ public sealed class BackupService(NotesDatabase database, string folder)
     public IReadOnlyList<string> List() => Directory.Exists(folder)
         ? [.. Directory.GetFiles(folder, "*" + Extension).OrderByDescending(File.GetLastWriteTimeUtc)] : [];
 
+    /// <summary>Whether a backup can really be read as notes. The file itself is not changed.</summary>
+    public bool IsUsable(string file)
+    {
+        string? copy = null;
+        try
+        {
+            // Notes are read in the current format only, so an older backup is upgraded in a copy first.
+            if (NotesDatabase.Validate(file) < NotesDatabase.SchemaVersion)
+            {
+                File.Copy(file, copy = $"{file}.{Guid.NewGuid():N}.tmp");
+                new NotesDatabase(copy).Initialize();
+            }
+            new SqliteNoteStore(new NotesDatabase(copy ?? file)).LoadNotes();
+            return true;
+        }
+        catch (Exception e) when (e is DatabaseCorruptException or DatabaseTooNewException or SqliteException or IOException or UnauthorizedAccessException) { return false; }
+        finally
+        {
+            if (copy is not null)
+            {
+                SqliteConnection.ClearAllPools();
+                foreach (var suffix in new[] { "", "-wal", "-shm" }) File.Delete(copy + suffix);
+            }
+        }
+    }
+
     /// <summary>
     /// Replaces the current data with a backup: check it, save what is there now, then copy.
     /// SQLite copies inside a transaction, so an interruption leaves the old data in place.

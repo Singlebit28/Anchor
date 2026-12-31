@@ -132,6 +132,62 @@
     </Setter>
   </Style>
 
+  <!-- A drawing tool. The chosen one is marked by its ground and by a line, not by colour alone. -->
+  <Style x:Key="ToolButton" TargetType="ToggleButton">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+    <Setter Property="FontSize" Value="{StaticResource IconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="Box" Background="Transparent" CornerRadius="{StaticResource RadiusControl}">
+            <Grid>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False" />
+              <Border x:Name="Mark" Height="2" Width="16" CornerRadius="1" VerticalAlignment="Bottom" Margin="0,0,0,2" Background="{DynamicResource Accent}" Visibility="Hidden" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}" />
+              <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Pressed}" />
+              <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+              <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A colour to choose. Its Background is the colour. -->
+  <Style x:Key="Swatch" TargetType="RadioButton">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Ellipse x:Name="Ring" Margin="1" Stroke="{DynamicResource Accent}" StrokeThickness="2" Visibility="Hidden" />
+            <Ellipse Margin="5" Fill="{TemplateBinding Background}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1" />
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource Surface}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible" /><Setter TargetName="Ring" Property="Opacity" Value="0.5" /></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible" /><Setter TargetName="Ring" Property="Opacity" Value="1" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="LinkButton" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource Accent}" />
     <Setter Property="FontSize" Value="{StaticResource FontCaption}" />

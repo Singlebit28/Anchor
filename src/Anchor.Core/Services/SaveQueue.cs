@@ -5,7 +5,10 @@ namespace Anchor.Core.Services;
 /// <summary>Durable storage for notes. Calls are synchronous and always come from one thread at a time.</summary>
 public interface INoteStore
 {
+    /// <summary>All notes, with their handwriting left in the file.</summary>
     IReadOnlyList<Note> LoadNotes();
+    /// <summary>The handwriting of one note. May be called while another thread saves.</summary>
+    InkDocument LoadInk(Guid note);
     void Save(IReadOnlyCollection<Note> notes);
     void DeletePermanently(IReadOnlyCollection<Guid> ids);
 }
@@ -27,7 +30,7 @@ public sealed class SaveQueue : IAsyncDisposable
     private readonly SemaphoreSlim _writer = new(1, 1);
     private readonly Timer _timer;
     private DateTime? _firstEdit;
-    private bool _disposed;
+    private bool _writing, _disposed;
 
     public SaveQueue(INoteStore store)
     {
@@ -37,6 +40,11 @@ public sealed class SaveQueue : IAsyncDisposable
 
     /// <summary>Raised on a background thread. The exception is set only for <see cref="SaveState.Failed"/>.</summary>
     public event Action<SaveState, Exception?>? StateChanged;
+
+    /// <summary>True while everything that was ever queued is stored.</summary>
+    public bool IsIdle { get { lock (_gate) return !_writing && _pending.Count == 0; } }
+
+    public InkDocument LoadInk(Guid note) => _store.LoadInk(note);
 
     public void Enqueue(Note note)
     {
@@ -70,6 +78,7 @@ public sealed class SaveQueue : IAsyncDisposable
                 foreach (var n in dropped) _pending.Remove(n.Id);
                 batch = [.. _pending.Values];
                 _pending.Clear();
+                _writing = true;
                 _firstEdit = null;
             }
             await Task.Run(() =>
@@ -83,6 +92,7 @@ public sealed class SaveQueue : IAsyncDisposable
             lock (_gate)
             {
                 foreach (var note in batch.Concat(dropped)) _pending.TryAdd(note.Id, note); // a newer edit wins
+                _writing = false;
                 if (!_disposed && _pending.Count > 0) _timer.Change(RetryDelay, Timeout.InfiniteTimeSpan);
             }
             StateChanged?.Invoke(SaveState.Failed, error);
@@ -91,7 +101,7 @@ public sealed class SaveQueue : IAsyncDisposable
         finally { _writer.Release(); }
 
         bool clean;
-        lock (_gate) clean = _pending.Count == 0;
+        lock (_gate) { _writing = false; clean = _pending.Count == 0; }
         if (clean) StateChanged?.Invoke(SaveState.Saved, null);
         return true;
     }
