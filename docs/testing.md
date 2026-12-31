@@ -128,6 +128,17 @@ Results, what is simulated, and the manual list INK-1 to INK-12: [anchor-ink/tes
 
 `ANCHOR_OLD_EXE` points one more test at a published 1.0.x: it makes notes with it, upgrades them, and checks that the old program refuses the new file.
 
+### Store package 1.1.0 (2026-12-31, built from commit f0344b5)
+
+| Check | Result |
+|---|---|
+| Unit 78, database and files 49 | Passed |
+| All window tests with the program in the package, with Chrome, Edge, VS Code and File Explorer, 20 opt-in tests skipped | 102 passed, 2 failed in the full run: a mouse drag that reorders a checklist, and a test that could not get the focus |
+| Those two tests again | Passed 8 of 8, twice of these with the whole `AppTests` group. Taken for interference on the shared desktop; not proven |
+| `Anchor-Store-1.1.0.msix` holds exactly the built program; identity as in Partner Center, version 1.1.0.0; no debug files, notes or user folder path | Passed |
+| Microsoft Defender on the package | Found nothing |
+| Package installed, and Microsoft's certification | Requires Manual Verification (MV-8) |
+
 ## Measurements (published build, same PC)
 
 | | Target | 1 note | 10 notes | 25 notes | 1 open, 100 stored | 1 note of 5000 lines |
